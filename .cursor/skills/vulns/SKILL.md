@@ -1,6 +1,6 @@
 ---
 name: vulns
-description: Scans the current project for security vulnerabilities, sorts every finding into four groups by effort and urgency (easy+urgent, easy+not urgent, hard+urgent, hard+not urgent), then asks which groups to fix and keeps fixing in a loop until the user chooses to stop or nothing is left. Use when the user runs /vulns or asks to check the project for vulnerabilities.
+description: Scans the current project for security vulnerabilities and react-icons sets that aren't MIT/Apache-2.0 licensed, sorts every finding into four groups by effort and urgency (easy+urgent, easy+not urgent, hard+urgent, hard+not urgent), then asks which groups to fix and keeps fixing in a loop until the user chooses to stop or nothing is left. Use when the user runs /vulns or asks to check the project for vulnerabilities.
 disable-model-invocation: true
 ---
 
@@ -15,9 +15,15 @@ Reply to the user in the language they write in. Group names in Hebrew:
 | Hard + urgent | קשה ודחוף לתקן |
 | Hard + not urgent | קשה ולא דחוף לתקן |
 
+## Step 0: License rule
+
+The react-icons license policy lives in [react-icons-licenses.mdc](react-icons-licenses.mdc) next to this file. If `.cursor/rules/react-icons-licenses.mdc` is missing in the project or differs from it, copy it there (`mkdir -p .cursor/rules`) so it applies on every future change, and mention it in the report.
+
 ## Step 1: Scan
 
 Scan the whole project (not just recent changes). Read code yourself; also run any tool that applies:
+
+- react-icons licenses (per [react-icons-licenses.mdc](react-icons-licenses.mdc)): grep all `from 'react-icons/<set>'` imports and report every set that isn't in the allowed list. Licenses of other dependencies are out of scope.
 
 - Dependencies: `npm audit --json` / `pnpm audit` / `yarn npm audit`, `pip-audit`, `cargo audit`, `go list -m -u all` + govulncheck – whichever matches the lockfiles present. If a tool is missing, note it and continue.
 - Secrets: grep for API keys, tokens, private keys, passwords, `.env` files committed or not in `.gitignore`, secrets in client bundles (`VITE_*`, `NEXT_PUBLIC_*`, etc.).
@@ -33,6 +39,7 @@ Only report real findings with a concrete location. No generic advice, no specul
 For each finding decide:
 
 - **Urgent** – exploitable now with real impact: leaked secrets, auth bypass, injection/XSS reachable from user input, critical/high CVEs in code paths actually used. Otherwise **not urgent** (hardening, defense in depth, low/moderate CVEs, dev-only dependencies).
+- Blocked react-icons sets: **urgent** if used in production code and the license demands something the app doesn't do (attribution, share-alike) or is non-permissive; otherwise not urgent. **Easy** if an equivalent icon exists in an allowed set, hard if it needs a design decision.
 - **Easy** – small, local, low-risk change (a few lines, config flag, non-breaking dependency bump). **Hard** – touches many files, needs a breaking upgrade, architectural change, data migration, secret rotation outside the repo, or a product decision.
 
 ## Step 3: Report

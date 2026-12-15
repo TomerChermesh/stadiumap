@@ -32,7 +32,7 @@ note_skip() { skipped="${skipped}  - $1"$'\n'; }
 
 # Finds a tool in the project's node_modules, then the repo root's (hoisted monorepos)
 node_bin() {
-  if [ -x "$1/node_modules/.bin/$2" ]; then echo "$1/node_modules/.bin/$2"
+  if [ -x "$1/node_modules/.bin/$2" ]; then echo "$ROOT/$1/node_modules/.bin/$2"
   elif [ -x "$ROOT/node_modules/.bin/$2" ]; then echo "$ROOT/node_modules/.bin/$2"
   fi
 }
