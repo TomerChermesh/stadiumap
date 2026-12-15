@@ -1,0 +1,43 @@
+export interface Account {
+  name: string;
+  email: string | null;
+  picture: string | null;
+}
+
+interface AccountState {
+  user: Account | null;
+  visited?: string[];
+}
+
+const request = async <T>(method: string, path: string, body?: object): Promise<T> => {
+  const response = await fetch(path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(data?.error ?? `http_${response.status}`);
+  }
+  return data as T;
+};
+
+/** Google Client ID, or null when accounts aren't configured on the server. */
+export const fetchGoogleClientId = async (): Promise<string | null> => {
+  try {
+    const { googleClientId } = await request<{ googleClientId: string | null }>("GET", "/api/config");
+    return googleClientId;
+  } catch {
+    return null;
+  }
+};
+
+export const fetchCurrentAccount = (): Promise<AccountState> => request("GET", "/api/me");
+
+export const signInWithGoogle = (credential: string, localVisited: string[]): Promise<AccountState> =>
+  request("POST", "/api/auth/google", { credential, localVisited });
+
+export const signOutOfAccount = (): Promise<unknown> => request("POST", "/api/auth/logout", {});
+
+export const saveAccountVisits = (visited: string[]): Promise<{ visited: string[] }> =>
+  request("PUT", "/api/visits", { visited });

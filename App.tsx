@@ -1,12 +1,22 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Tooltip, useMapEvents, useMap } from 'react-leaflet';
 import { Icon, LatLngBoundsExpression } from 'leaflet';
-import { Trophy, MapPin, Users, Info, CheckCircle, X, Loader2, Search, Radar, LogIn, User, LogOut } from 'lucide-react';
+import { MapPin, Users, Info, CheckCircle, X, Loader2, Search, Radar, LogIn, LogOut } from 'lucide-react';
 import { INITIAL_STADIUMS } from './constants';
 import { Stadium, AIInsight } from './types';
 import { MapController } from './components/MapController';
-import { fetchStadiumInsights, fetchStadiumsInArea, searchSingleStadium } from './services/geminiService';
+import { fetchStadiumInsights, fetchStadiumsInArea, isAiUnavailable, searchSingleStadium } from './services/geminiService';
 import { AuthModal } from './components/AuthModal';
+import { StadiumapLogo } from './components/StadiumapLogo';
+import { ProfileAvatar } from './components/ProfileAvatar';
+import {
+  Account,
+  fetchCurrentAccount,
+  fetchGoogleClientId,
+  saveAccountVisits,
+  signInWithGoogle,
+  signOutOfAccount,
+} from './services/accountService';
 
 // Define custom marker icons
 const createCustomIcon = (isVisited: boolean, isSelected: boolean) => {
@@ -90,10 +100,13 @@ function App() {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentZoom, setCurrentZoom] = useState<number>(3);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [aiUnavailable, setAiUnavailable] = useState(false);
   
   // Auth State
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<string | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [googleClientId, setGoogleClientId] = useState<string | null>(null);
 
   // Refs for debouncing and deduplication
   const scannedAreas = useRef<Set<string>>(new Set());
@@ -105,10 +118,21 @@ function App() {
     if (savedUser) {
       setCurrentUser(savedUser);
     }
+
+    fetchGoogleClientId().then(setGoogleClientId);
+    fetchCurrentAccount()
+      .then(({ user, visited }) => {
+        if (user) {
+          setAccount(user);
+          setVisitedIds(visited ?? []);
+        }
+      })
+      .catch((e) => console.error("Failed to load account", e));
   }, []);
 
-  // Load visited data whenever currentUser changes
+  // Load visited data whenever currentUser changes (a Google account keeps its visits on the server)
   useEffect(() => {
+    if (account) return;
     let storageKey = 'stadiumap_visited_guest'; // Default for non-logged in
     if (currentUser) {
       storageKey = `stadiumap_visited_${currentUser}`;
@@ -125,16 +149,44 @@ function App() {
     } else {
       setVisitedIds([]);
     }
-  }, [currentUser]);
+  }, [currentUser, account]);
+
+  // Signing in with Google merges what this browser shows now into the account
+  const handleGoogleCredential = async (credential: string) => {
+    try {
+      const { user, visited } = await signInWithGoogle(credential, visitedIds);
+      if (!user) return;
+      setAccount(user);
+      setVisitedIds(visited ?? []);
+      setCurrentUser(null);
+      localStorage.removeItem('stadiumap_current_user');
+      setIsAuthModalOpen(false);
+    } catch (e) {
+      console.error("Google sign-in failed", e);
+    }
+  };
 
   // Handle Login
   const handleLogin = (username: string) => {
+    // A brand-new profile takes over whatever was marked as guest, so those visits aren't lost
+    const profileKey = `stadiumap_visited_${username}`;
+    const guestKey = 'stadiumap_visited_guest';
+    const guestVisits = localStorage.getItem(guestKey);
+    if (localStorage.getItem(profileKey) === null && guestVisits && guestVisits !== '[]') {
+      localStorage.setItem(profileKey, guestVisits);
+      localStorage.removeItem(guestKey);
+    }
+
     setCurrentUser(username);
     localStorage.setItem('stadiumap_current_user', username);
   };
 
   // Handle Logout
   const handleLogout = () => {
+    if (account) {
+      signOutOfAccount().catch((e) => console.error("Sign-out failed", e));
+      setAccount(null);
+    }
     setCurrentUser(null);
     localStorage.removeItem('stadiumap_current_user');
     setSelectedStadium(null);
@@ -149,6 +201,15 @@ function App() {
       newVisited = [...visitedIds, id];
     }
     setVisitedIds(newVisited);
+
+    if (account) {
+      const previous = visitedIds;
+      saveAccountVisits(newVisited).catch((e) => {
+        console.error("Failed to save visits", e);
+        setVisitedIds(previous);
+      });
+      return;
+    }
     
     const storageKey = currentUser ? `stadiumap_visited_${currentUser}` : 'stadiumap_visited_guest';
     localStorage.setItem(storageKey, JSON.stringify(newVisited));
@@ -208,7 +269,9 @@ function App() {
           addNewStadiumsToState(newStadiums);
         }
         scannedAreas.current.add(areaKey);
+        setAiUnavailable(false);
       } catch (e) {
+        if (isAiUnavailable(e)) setAiUnavailable(true);
         console.error("Scan failed", e);
       } finally {
         setIsScanning(false);
@@ -295,6 +358,11 @@ function App() {
         setSearchError("Couldn't find a stadium with that name.");
       }
     } catch (err) {
+      if (isAiUnavailable(err)) {
+        setAiUnavailable(true);
+        setSearchError("AI search is unavailable: the Gemini API key is missing or invalid.");
+        return;
+      }
       setSearchError("Error searching for stadium.");
     } finally {
       setIsSearchingAI(false);
@@ -315,6 +383,8 @@ function App() {
         isOpen={isAuthModalOpen} 
         onClose={() => setIsAuthModalOpen(false)} 
         onLogin={handleLogin} 
+        googleClientId={googleClientId}
+        onGoogleCredential={handleGoogleCredential}
       />
 
       {/* Map Container - ABSOLUTE POSITIONING TO FIX LAYOUT BUGS */}
@@ -371,26 +441,24 @@ function App() {
         <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700 p-6 rounded-2xl shadow-2xl pointer-events-auto">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-emerald-500 rounded-lg shadow-lg shadow-emerald-500/20">
-                <Trophy className="w-6 h-6 text-white" />
-              </div>
+              <StadiumapLogo className="h-12 w-auto drop-shadow-[0_4px_10px_rgba(34,211,238,0.35)]" />
               <div>
                 <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400">
                   Stadiumap
                 </h1>
-                <p className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">World Explorer</p>
+                <p className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Football stadiums visited</p>
               </div>
             </div>
             
             {/* User Auth Status */}
-            {currentUser ? (
+            {account || currentUser ? (
                <button 
                 onClick={handleLogout}
                 className="flex flex-col items-end group"
-                title="Logout"
+                title="Switch profile"
                >
                  <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-full border border-slate-700 group-hover:border-red-500/50 transition-colors">
-                    <span className="text-xs font-semibold text-white">{currentUser}</span>
+                    <span className="text-xs font-semibold text-white">{account?.name ?? currentUser}</span>
                     <LogOut className="w-3 h-3 text-slate-400 group-hover:text-red-400" />
                  </div>
                </button>
@@ -398,7 +466,7 @@ function App() {
               <button 
                 onClick={() => setIsAuthModalOpen(true)}
                 className="p-2 bg-slate-800 hover:bg-emerald-500 text-slate-300 hover:text-white rounded-lg transition-all border border-slate-700 hover:border-emerald-400"
-                title="Login to save visits"
+                title="Choose a profile to save visits"
               >
                 <LogIn className="w-5 h-5" />
               </button>
@@ -407,9 +475,7 @@ function App() {
 
           <div className="flex items-center justify-between bg-slate-800/50 rounded-xl p-4 mb-4 border border-slate-800">
              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center border border-slate-700">
-                  <User className="w-5 h-5 text-slate-400" />
-                </div>
+                <ProfileAvatar key={account?.picture ?? 'none'} picture={account?.picture} />
                 <div className="flex flex-col">
                   <span className="text-xs text-slate-400 font-medium uppercase tracking-wide">Visited</span>
                   <span className="text-white font-bold">{visitedCount} <span className="text-slate-600 text-xs font-normal">Stadiums</span></span>
@@ -503,9 +569,9 @@ function App() {
                 )}
               </button>
               
-              {!currentUser && !visitedIds.includes(selectedStadium.id) && (
+              {!account && !currentUser && !visitedIds.includes(selectedStadium.id) && (
                   <p className="text-xs text-slate-500 text-center -mt-4 mb-4">
-                      <button onClick={() => setIsAuthModalOpen(true)} className="underline hover:text-emerald-400">Login</button> to save this permanently
+                      <button onClick={() => setIsAuthModalOpen(true)} className="underline hover:text-emerald-400">Choose a profile</button> to save this permanently
                   </p>
               )}
 
@@ -595,6 +661,11 @@ function App() {
                 <>
                     <span>Zoom in to reveal more stadiums</span>
                     <Search className="w-3 h-3 text-slate-500" />
+                </>
+            ) : aiUnavailable ? (
+                <>
+                    <span className="text-amber-400">AI discovery unavailable: check the Gemini API key</span>
+                    <Radar className="w-3 h-3 text-amber-400" />
                 </>
             ) : (
                 <>

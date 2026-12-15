@@ -1,0 +1,46 @@
+import { Env } from "./env";
+import { handleGeminiRequest } from "./gemini";
+import { getConfig, getMe, saveVisits, signInWithGoogle, signOut } from "./account";
+
+const readJson = async (request: Request): Promise<unknown> => {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+};
+
+/** Handles every /api/* request, both in Cloudflare Pages Functions and in the Vite dev server. */
+export const handleApi = async (request: Request, env: Env): Promise<Response> => {
+  const { pathname } = new URL(request.url);
+  const route = `${request.method} ${pathname}`;
+
+  // Requiring a JSON body on writes blocks cross-site form posts riding on the session cookie
+  if (request.method !== "GET" && !request.headers.get("Content-Type")?.startsWith("application/json")) {
+    return Response.json({ error: "json_required" }, { status: 415 });
+  }
+
+  try {
+    switch (route) {
+      case "POST /api/gemini": {
+        const result = await handleGeminiRequest(env.API_KEY, await readJson(request));
+        return Response.json(result.body, { status: result.status });
+      }
+      case "GET /api/config":
+        return getConfig(env);
+      case "GET /api/me":
+        return await getMe(request, env);
+      case "POST /api/auth/google":
+        return await signInWithGoogle(await readJson(request), env);
+      case "POST /api/auth/logout":
+        return signOut();
+      case "PUT /api/visits":
+        return await saveVisits(request, await readJson(request), env);
+      default:
+        return Response.json({ error: "not_found" }, { status: 404 });
+    }
+  } catch (error) {
+    console.error(`API error on ${route}:`, error);
+    return Response.json({ error: "server_error" }, { status: 500 });
+  }
+};
