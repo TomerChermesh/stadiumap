@@ -1,6 +1,6 @@
 import { GoogleGenAI, Type, Schema } from "@google/genai";
 
-const MODEL = "gemini-2.5-flash";
+const MODEL = "gemini-3.5-flash-lite";
 const MAX_TEXT_LENGTH = 100;
 
 export interface GeminiResult {
@@ -139,6 +139,9 @@ export const handleGeminiRequest = async (apiKey: string | undefined, body: unkn
     const message = String((error as Error)?.message ?? "");
     if (status === 401 || status === 403 || (status === 400 && message.includes("API key"))) {
       return { status: 503, body: { error: "invalid_api_key" } };
+    }
+    if (status === 402) {
+      return { status: 503, body: { error: "billing_required" } };
     }
     return { status: 502, body: { error: "upstream_error" } };
   }

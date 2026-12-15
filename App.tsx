@@ -360,7 +360,7 @@ function App() {
     } catch (err) {
       if (isAiUnavailable(err)) {
         setAiUnavailable(true);
-        setSearchError("AI search is unavailable: the Gemini API key is missing or invalid.");
+        setSearchError("AI search is unavailable: check the Gemini API key and billing.");
         return;
       }
       setSearchError("Error searching for stadium.");
@@ -664,7 +664,7 @@ function App() {
                 </>
             ) : aiUnavailable ? (
                 <>
-                    <span className="text-amber-400">AI discovery unavailable: check the Gemini API key</span>
+                    <span className="text-amber-400">AI discovery unavailable: check the Gemini API key and billing</span>
                     <Radar className="w-3 h-3 text-amber-400" />
                 </>
             ) : (

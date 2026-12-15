@@ -6,9 +6,11 @@ export class GeminiApiError extends Error {
   }
 }
 
-/** True when the AI can't work at all until the server's Gemini key is fixed. */
+const UNAVAILABLE_CODES = ["missing_api_key", "invalid_api_key", "billing_required"];
+
+/** True when the AI can't work at all until the server's Gemini key or billing is fixed. */
 export const isAiUnavailable = (error: unknown): boolean =>
-  error instanceof GeminiApiError && (error.code === "missing_api_key" || error.code === "invalid_api_key");
+  error instanceof GeminiApiError && UNAVAILABLE_CODES.includes(error.code);
 
 const callGemini = async <T>(payload: object): Promise<T> => {
   const response = await fetch("/api/gemini", {
@@ -37,7 +39,7 @@ export const fetchStadiumInsights = async (stadium: Stadium): Promise<AIInsight>
   } catch (error) {
     if (isAiUnavailable(error)) {
       return {
-        description: "AI insights are unavailable: the Gemini API key is missing or invalid.",
+        description: "AI insights are unavailable: check the Gemini API key and billing.",
         funFact: "Set a valid API_KEY on the server to see AI insights."
       };
     }
