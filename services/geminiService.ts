@@ -25,11 +25,6 @@ const callGemini = async <T>(payload: object): Promise<T> => {
   return data as T;
 };
 
-const withPlaceholderImage = (stadium: Stadium): Stadium => ({
-  ...stadium,
-  imageUrl: stadium.imageUrl || `https://picsum.photos/800/400?random=${Math.floor(Math.random() * 1000)}`
-});
-
 /**
  * Fetches rich descriptions and fun facts about a stadium using Gemini.
  */
@@ -58,7 +53,7 @@ export const fetchStadiumInsights = async (stadium: Stadium): Promise<AIInsight>
 export const fetchStadiumsInArea = async (bounds: { north: number, south: number, east: number, west: number }): Promise<Stadium[]> => {
   try {
     const stadiums = await callGemini<Stadium[]>({ action: "area", bounds });
-    return Array.isArray(stadiums) ? stadiums.map(withPlaceholderImage) : [];
+    return Array.isArray(stadiums) ? stadiums : [];
   } catch (error) {
     if (isAiUnavailable(error)) throw error;
     console.error("Error scanning area for stadiums:", error);
@@ -77,7 +72,7 @@ export const searchSingleStadium = async (query: string): Promise<Stadium | null
     // Basic validation to ensure it's not a hallucination of an empty object
     if (!stadium?.name || !stadium.coordinates) return null;
 
-    return withPlaceholderImage(stadium);
+    return stadium;
   } catch (error) {
     if (isAiUnavailable(error)) throw error;
     console.error("Error searching for stadium:", error);

@@ -28,8 +28,7 @@ const stadiumSchema: Schema = {
         lng: { type: Type.NUMBER }
       },
       required: ["lat", "lng"]
-    },
-    imageUrl: { type: Type.STRING, description: "A generic placeholder URL if real one not known, or leave empty." }
+    }
   },
   required: ["id", "name", "city", "country", "capacity", "homeTeams", "coordinates"]
 };

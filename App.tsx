@@ -9,6 +9,7 @@ import { fetchStadiumInsights, fetchStadiumsInArea, isAiUnavailable, searchSingl
 import { AuthModal } from './components/AuthModal';
 import { StadiumapLogo } from './components/StadiumapLogo';
 import { ProfileAvatar } from './components/ProfileAvatar';
+import { VisitedListModal } from './components/VisitedListModal';
 import {
   Account,
   fetchCurrentAccount,
@@ -17,6 +18,8 @@ import {
   signInWithGoogle,
   signOutOfAccount,
 } from './services/accountService';
+import { resolveStadiumImage } from './services/stadiumImageService';
+import { loadKnownStadiums, rememberStadiums } from './services/knownStadiums';
 
 // Define custom marker icons
 const createCustomIcon = (isVisited: boolean, isSelected: boolean) => {
@@ -90,11 +93,12 @@ const deg2rad = (deg: number) => {
 
 function App() {
   // State
-  const [allStadiums, setAllStadiums] = useState<Stadium[]>(INITIAL_STADIUMS);
+  const [allStadiums, setAllStadiums] = useState<Stadium[]>(() => loadKnownStadiums());
   const [visitedIds, setVisitedIds] = useState<string[]>([]);
   const [selectedStadium, setSelectedStadium] = useState<Stadium | null>(null);
   const [insights, setInsights] = useState<Record<string, AIInsight>>({});
   const [isLoadingInsight, setIsLoadingInsight] = useState<boolean>(false);
+  const [isLoadingImage, setIsLoadingImage] = useState(false);
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [isSearchingAI, setIsSearchingAI] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -104,6 +108,7 @@ function App() {
   
   // Auth State
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isVisitedListOpen, setIsVisitedListOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<string | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
@@ -215,9 +220,32 @@ function App() {
     localStorage.setItem(storageKey, JSON.stringify(newVisited));
   };
 
-  // Fetch AI insights when a stadium is selected
+  const applyStadiumImage = (stadiumId: string, imageUrl: string) => {
+    setAllStadiums((prev) => {
+      const next = prev.map((s) => (s.id === stadiumId ? { ...s, imageUrl } : s));
+      rememberStadiums(next.filter((s) => s.id === stadiumId));
+      return next;
+    });
+    setSelectedStadium((prev) => (prev?.id === stadiumId ? { ...prev, imageUrl } : prev));
+  };
+
+  // Fetch a real photo + AI insights when a stadium is selected
   const handleStadiumSelect = async (stadium: Stadium) => {
     setSelectedStadium(stadium);
+    rememberStadiums([stadium]);
+
+    if (!stadium.imageUrl || stadium.imageUrl.includes('picsum.photos') || stadium.imageUrl.includes('example.com')) {
+      setIsLoadingImage(true);
+      try {
+        const imageUrl = await resolveStadiumImage(stadium);
+        applyStadiumImage(stadium.id, imageUrl);
+      } catch (e) {
+        console.error('Failed to resolve stadium image', e);
+      } finally {
+        setIsLoadingImage(false);
+      }
+    }
+
     // If we don't have insights yet, fetch them
     if (!insights[stadium.id]) {
       setIsLoadingInsight(true);
@@ -304,7 +332,9 @@ function App() {
         return !isDuplicateGeo;
       });
 
-      return [...prev, ...uniqueNew];
+      const next = [...prev, ...uniqueNew];
+      if (uniqueNew.length > 0) rememberStadiums(uniqueNew);
+      return next;
     });
   };
 
@@ -370,6 +400,13 @@ function App() {
   };
 
   const visitedCount = visitedIds.length;
+  const visitedStadiums = useMemo(() => {
+    const byId = new Map(allStadiums.map((s) => [s.id, s]));
+    return visitedIds
+      .map((id) => byId.get(id))
+      .filter((s): s is Stadium => Boolean(s))
+      .sort((a, b) => (a.commonName || a.name).localeCompare(b.commonName || b.name));
+  }, [allStadiums, visitedIds]);
   const maxBounds: LatLngBoundsExpression = [
     [-90, -180],
     [90, 180]
@@ -385,6 +422,13 @@ function App() {
         onLogin={handleLogin} 
         googleClientId={googleClientId}
         onGoogleCredential={handleGoogleCredential}
+      />
+
+      <VisitedListModal
+        isOpen={isVisitedListOpen}
+        onClose={() => setIsVisitedListOpen(false)}
+        stadiums={visitedStadiums}
+        onSelect={handleStadiumSelect}
       />
 
       {/* Map Container - ABSOLUTE POSITIONING TO FIX LAYOUT BUGS */}
@@ -473,7 +517,12 @@ function App() {
             )}
           </div>
 
-          <div className="flex items-center justify-between bg-slate-800/50 rounded-xl p-4 mb-4 border border-slate-800">
+          <button
+            type="button"
+            onClick={() => setIsVisitedListOpen(true)}
+            className="flex items-center justify-between w-full bg-slate-800/50 hover:bg-slate-800 rounded-xl p-4 mb-4 border border-slate-800 hover:border-emerald-500/40 transition-colors text-left"
+            title="Open visited stadiums"
+          >
              <div className="flex items-center gap-3">
                 <ProfileAvatar key={account?.picture ?? 'none'} picture={account?.picture} />
                 <div className="flex flex-col">
@@ -481,7 +530,8 @@ function App() {
                   <span className="text-white font-bold">{visitedCount} <span className="text-slate-600 text-xs font-normal">Stadiums</span></span>
                 </div>
              </div>
-          </div>
+             <CheckCircle className="w-4 h-4 text-emerald-500/70" />
+          </button>
 
           <form onSubmit={handleSearchSubmit} className="relative">
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
@@ -525,12 +575,31 @@ function App() {
         {/* Selected Stadium Detail Card */}
         {selectedStadium && (
           <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in slide-in-from-left-5 duration-300 pointer-events-auto max-h-[60vh]">
-            <div className="relative h-48 w-full group">
-              <img 
-                src={selectedStadium.imageUrl} 
-                alt={selectedStadium.name}
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
+            <div className="relative h-48 w-full group bg-slate-950">
+              {selectedStadium.imageUrl ? (
+                <img 
+                  src={selectedStadium.imageUrl} 
+                  alt={selectedStadium.name}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    const { lat, lng } = selectedStadium.coordinates;
+                    const d = 0.008;
+                    img.onerror = null;
+                    img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=${lng - d},${lat - d},${lng + d},${lat + d}&bboxSR=4326&imageSR=4326&size=800,400&format=jpg&f=image`;
+                  }}
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-slate-600">
+                  {isLoadingImage ? <Loader2 className="w-6 h-6 animate-spin text-emerald-500" /> : <MapPin className="w-8 h-8" />}
+                </div>
+              )}
+              {isLoadingImage && selectedStadium.imageUrl && (
+                <div className="absolute inset-0 bg-slate-950/40 flex items-center justify-center">
+                  <Loader2 className="w-6 h-6 animate-spin text-emerald-400" />
+                </div>
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/20 to-transparent opacity-90"></div>
               <button 
                 onClick={() => setSelectedStadium(null)}
