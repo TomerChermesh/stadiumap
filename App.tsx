@@ -623,25 +623,25 @@ function App() {
 
       {/* UI Overlay Layer — fixed column height when a stadium is open so the card scrolls inside the viewport */}
       <div
-        className={`absolute top-4 left-4 right-4 md:right-auto z-10 w-auto md:w-96 flex flex-col gap-3 pointer-events-none ${
-          selectedStadium ? 'h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)]' : 'max-h-[calc(100dvh-2rem)]'
+        className={`absolute top-3 left-3 right-3 md:top-4 md:left-4 md:right-auto z-10 w-auto md:w-96 flex flex-col gap-2 md:gap-3 pointer-events-none ${
+          selectedStadium ? 'h-[calc(100dvh-1.5rem)] max-h-[calc(100dvh-1.5rem)] md:h-[calc(100dvh-2rem)] md:max-h-[calc(100dvh-2rem)]' : 'max-h-[calc(100dvh-1.5rem)] md:max-h-[calc(100dvh-2rem)]'
         }`}
       >
         
         {/* Header — collapses to a slim profile bar while a stadium is open; expands again on close (X) */}
         <div
           className={`bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl shadow-2xl shadow-cyan-950/20 pointer-events-auto ring-1 ring-inset ring-white/[0.03] shrink-0 transition-all duration-300 ${
-            selectedStadium ? 'p-2.5' : 'p-5 sm:p-6'
+            selectedStadium ? 'p-2' : 'p-3 md:p-5'
           }`}
         >
           {selectedStadium ? (
             <button
               type="button"
               onClick={() => setSelectedStadium(null)}
-              className="flex items-center gap-2.5 min-w-0 w-full text-left rounded-xl hover:bg-slate-800/50 transition-colors -m-1 p-1"
+              className="flex items-center gap-2 min-w-0 w-full text-left rounded-xl hover:bg-slate-800/50 transition-colors -m-0.5 p-0.5"
               title="Close stadium"
             >
-              <StadiumapLogo className="h-8 w-auto shrink-0 drop-shadow-[0_2px_6px_rgba(34,211,238,0.3)]" />
+              <StadiumapLogo className="h-7 w-auto shrink-0 drop-shadow-[0_2px_6px_rgba(34,211,238,0.3)]" />
               <div className="min-w-0 flex-1">
                 <h1 className="text-sm font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400 truncate leading-tight">
                   Stadiumap
@@ -671,81 +671,94 @@ function App() {
             </button>
           ) : (
             <>
-              <div className="flex items-center justify-between mb-5">
-                <div className="flex items-center gap-3">
-                  <StadiumapLogo className="h-12 w-auto drop-shadow-[0_4px_10px_rgba(34,211,238,0.35)]" />
-                  <div>
-                    <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400">
+              <div className="flex items-center justify-between mb-2.5 md:mb-5">
+                <div className="flex items-center gap-2 md:gap-3 min-w-0">
+                  <StadiumapLogo className="h-8 md:h-12 w-auto shrink-0 drop-shadow-[0_4px_10px_rgba(34,211,238,0.35)]" />
+                  <div className="min-w-0">
+                    <h1 className="text-lg md:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400 leading-tight">
                       Stadiumap
                     </h1>
-                    <p className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Football stadiums visited</p>
+                    <p className="hidden md:block text-[10px] text-slate-400 uppercase tracking-wider font-bold">
+                      Football stadiums visited
+                    </p>
                   </div>
                 </div>
 
                 {account || currentUser ? (
                   <button
                     onClick={handleLogout}
-                    className="flex flex-col items-end group"
+                    className="flex flex-col items-end group shrink-0"
                     title="Switch profile"
                   >
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-full border border-slate-700 group-hover:border-red-500/50 transition-colors">
-                      <span className="text-xs font-semibold text-white">{account?.name ?? currentUser}</span>
+                    <div className="flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-1 md:py-1.5 bg-slate-800 rounded-full border border-slate-700 group-hover:border-red-500/50 transition-colors">
+                      <span className="text-[11px] md:text-xs font-semibold text-white max-w-[6rem] md:max-w-none truncate">
+                        {account?.name ?? currentUser}
+                      </span>
                       <LogOut className="w-3 h-3 text-slate-400 group-hover:text-red-400" />
                     </div>
                   </button>
                 ) : (
                   <button
                     onClick={() => setIsAuthModalOpen(true)}
-                    className="p-2 bg-slate-800 hover:bg-emerald-500 text-slate-300 hover:text-white rounded-lg transition-all border border-slate-700 hover:border-emerald-400"
+                    className="p-1.5 md:p-2 bg-slate-800 hover:bg-emerald-500 text-slate-300 hover:text-white rounded-lg transition-all border border-slate-700 hover:border-emerald-400 shrink-0"
                     title="Choose a profile to save visits"
                   >
-                    <LogIn className="w-5 h-5" />
+                    <LogIn className="w-4 h-4 md:w-5 md:h-5" />
                   </button>
                 )}
               </div>
 
-              <div className="mb-4 rounded-xl border border-slate-700/60 bg-gradient-to-b from-slate-800/70 to-slate-900/50 overflow-hidden">
+              <div className="mb-2.5 md:mb-4 rounded-xl border border-slate-700/60 bg-gradient-to-b from-slate-800/70 to-slate-900/50 overflow-hidden">
                 <button
                   type="button"
                   onClick={() => openVisitedList()}
-                  className="flex items-center justify-between w-full p-4 hover:bg-emerald-500/[0.06] transition-colors text-left group/visited"
+                  className="flex items-center justify-between w-full px-3 py-2.5 md:p-4 hover:bg-emerald-500/[0.06] transition-colors text-left group/visited"
                   title="Open visited stadiums"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <ProfileAvatar key={account?.picture ?? 'none'} picture={account?.picture} />
+                  <div className="flex items-center gap-2 md:gap-3 min-w-0">
+                    <ProfileAvatar
+                      key={account?.picture ?? 'none'}
+                      picture={account?.picture}
+                      className="w-8 h-8 md:w-10 md:h-10"
+                      iconClassName="w-4 h-4 md:w-5 md:h-5"
+                    />
                     <div className="flex flex-col min-w-0">
-                      <span className="text-xs text-slate-400 font-medium uppercase tracking-wide">Visited</span>
-                      <span className="text-white font-bold">
+                      <span className="text-[10px] md:text-xs text-slate-400 font-medium uppercase tracking-wide">
+                        Visited
+                      </span>
+                      <span className="text-sm md:text-base text-white font-bold leading-tight">
                         {visitedCount}{' '}
-                        <span className="text-slate-600 text-xs font-normal">Stadiums</span>
+                        <span className="text-slate-600 text-[11px] md:text-xs font-normal">Stadiums</span>
                         {countryCount > 0 && (
-                          <span className="text-slate-500 text-xs font-normal">
+                          <span className="text-slate-500 text-[11px] md:text-xs font-normal">
                             {' '}· {countryCount} {countryCount === 1 ? 'country' : 'countries'}
                           </span>
                         )}
                       </span>
                     </div>
                   </div>
-                  <CheckCircle className="w-4 h-4 text-emerald-500/70 shrink-0 group-hover/visited:text-emerald-400 transition-colors" />
+                  <CheckCircle className="w-3.5 h-3.5 md:w-4 md:h-4 text-emerald-500/70 shrink-0 group-hover/visited:text-emerald-400 transition-colors" />
                 </button>
 
                 {visitedByCountry.length > 0 && (
-                  <div className="w-full px-4 pb-3 border-t border-slate-800/80">
-                    <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-2 pt-2.5">
+                  <div className="w-full px-3 md:px-4 pb-2 md:pb-3 border-t border-slate-800/80">
+                    <div className="hidden md:flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-2 pt-2.5">
                       <Globe2 className="w-3 h-3 text-emerald-500/80" />
                       By country
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1 md:gap-1.5 pt-2 md:pt-0">
                       {visitedByCountry.map(({ country, count }) => (
                         <button
                           key={country}
                           type="button"
                           onClick={() => openVisitedList(country)}
-                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-950/60 border border-slate-700/80 text-[11px] hover:border-emerald-500/40 transition-colors"
+                          className="inline-flex items-center gap-1 md:gap-1.5 px-1.5 md:px-2 py-0.5 rounded-md bg-slate-950/60 border border-slate-700/80 text-[10px] md:text-[11px] hover:border-emerald-500/40 transition-colors"
                           title={`Open ${country}`}
                         >
-                          <CountryFlag country={country} className="w-3.5 h-2.5" />
-                          <span className="text-slate-300 truncate max-w-[7.5rem]">{country}</span>
+                          <CountryFlag country={country} className="w-3 h-2 md:w-3.5 md:h-2.5" />
+                          <span className="text-slate-300 truncate max-w-[5.5rem] md:max-w-[7.5rem]">
+                            {country}
+                          </span>
                           <span className="text-emerald-400 font-bold">{count}</span>
                         </button>
                       ))}
@@ -755,7 +768,7 @@ function App() {
               </div>
 
               <form onSubmit={handleSearchSubmit} className="relative">
-                <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-2.5 md:left-3 top-2 md:top-2.5 w-3.5 h-3.5 md:w-4 md:h-4 text-slate-400" />
                 <input
                   type="text"
                   placeholder="Search stadium..."
@@ -764,35 +777,35 @@ function App() {
                     setSearchTerm(e.target.value);
                     setSearchError(null);
                   }}
-                  className="w-full bg-slate-950/80 border border-slate-700/80 text-slate-200 text-sm rounded-xl pl-10 pr-10 py-2.5 focus:outline-none focus:border-emerald-400/70 focus:ring-1 focus:ring-emerald-400/30 transition-all placeholder:text-slate-600 hover:border-slate-600"
+                  className="w-full bg-slate-950/80 border border-slate-700/80 text-slate-200 text-sm rounded-xl pl-8 md:pl-10 pr-9 md:pr-10 py-2 md:py-2.5 focus:outline-none focus:border-emerald-400/70 focus:ring-1 focus:ring-emerald-400/30 transition-all placeholder:text-slate-600 hover:border-slate-600"
                 />
                 {isSearchingAI && (
-                  <div className="absolute right-3 top-2.5">
+                  <div className="absolute right-2.5 md:right-3 top-2 md:top-2.5">
                     <Loader2 className="w-4 h-4 animate-spin text-emerald-500" />
                   </div>
                 )}
               </form>
 
               {searchError && (
-                <div className="mt-2 text-xs text-red-400 bg-red-400/10 p-2 rounded border border-red-400/20 animate-in fade-in">
+                <div className="mt-1.5 md:mt-2 text-xs text-red-400 bg-red-400/10 p-2 rounded border border-red-400/20 animate-in fade-in">
                   {searchError}
                 </div>
               )}
               {searchTerm && filteredStadiums.length === 0 && !isSearchingAI && !searchError && (
-                <div className="mt-2 text-[10px] text-slate-500 text-center">
+                <div className="mt-1.5 md:mt-2 text-[10px] text-slate-500 text-center">
                   Press Enter to search globally with AI
                 </div>
               )}
 
-              <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex justify-center">
+              <div className="mt-2 md:mt-3 pt-2 md:pt-2.5 border-t border-slate-800/80 flex justify-center">
                 <a
                   href="https://buymeacoffee.com/tomerchermesh"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-emerald-400 transition-colors"
+                  className="group inline-flex items-center gap-1.5 text-[10px] md:text-[11px] font-medium text-slate-400 hover:text-emerald-400 transition-colors"
                   title="Support Stadiumap"
                 >
-                  <Coffee className="w-3.5 h-3.5 shrink-0 text-emerald-500/70 group-hover:text-emerald-400 transition-colors" />
+                  <Coffee className="w-3 h-3 md:w-3.5 md:h-3.5 shrink-0 text-emerald-500/70 group-hover:text-emerald-400 transition-colors" />
                   Buy me a coffee
                 </a>
               </div>
