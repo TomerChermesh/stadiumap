@@ -12,10 +12,12 @@ disable-model-invocation: true
 bash .cursor/skills/commit-push/scripts/check.sh
 ```
 
-It typechecks the frontend (`tsc`), lints changed frontend files (ESLint, react-app rules) and changed Python files (`ruff --select F,E9` + `py_compile`).
+It detects what applies to the changed files: for every JS/TS project (any folder with `package.json`) that has changes it runs the `typecheck` script or `tsc`, and ESLint on changed files if ESLint is installed and configured; for changed Python files anywhere it runs `ruff --select F,E9` (if installed) + `py_compile`. It prints what it skipped and why.
 
 - If it fails: fix the errors in the code, rerun, and only continue when it passes. ESLint warnings don't block.
 - If a failure is in code unrelated to the change and the fix is not obvious, stop and ask the user.
+- If it prints `NO CHECKS RAN`, nothing was verified: run the project's build (e.g. `npm run build`) if there is one, and tell the user no automated checks applied.
+- Mention anything listed under `skipped` in the final report.
 
 ## 2. Review what goes in
 
