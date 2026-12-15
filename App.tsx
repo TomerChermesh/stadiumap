@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Tooltip, useMapEvents, useMap } from 'react-leaflet';
 import { Icon, LatLngBoundsExpression } from 'leaflet';
-import { MapPin, Users, Info, CheckCircle, X, Loader2, Search, Radar, LogIn, LogOut, Globe2 } from 'lucide-react';
+import { MapPin, Users, Info, CheckCircle, X, Loader2, Search, Radar, LogIn, LogOut, Globe2, Coffee } from 'lucide-react';
 import { INITIAL_STADIUMS } from './constants';
 import { Stadium, AIInsight } from './types';
 import { MapController } from './components/MapController';
@@ -504,8 +504,8 @@ function App() {
       <div className="absolute top-4 left-4 z-10 w-80 md:w-96 flex flex-col gap-4 pointer-events-none">
         
         {/* Header Card */}
-        <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700 p-6 rounded-2xl shadow-2xl pointer-events-auto">
-          <div className="flex items-center justify-between mb-4">
+        <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/80 p-6 rounded-2xl shadow-2xl shadow-cyan-950/20 pointer-events-auto ring-1 ring-inset ring-white/[0.03]">
+          <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-3">
               <StadiumapLogo className="h-12 w-auto drop-shadow-[0_4px_10px_rgba(34,211,238,0.35)]" />
               <div>
@@ -539,11 +539,11 @@ function App() {
             )}
           </div>
 
-          <div className="mb-4 rounded-xl border border-slate-800 bg-slate-800/50 overflow-hidden">
+          <div className="mb-4 rounded-xl border border-slate-700/60 bg-gradient-to-b from-slate-800/70 to-slate-900/50 overflow-hidden">
             <button
               type="button"
               onClick={() => openVisitedList()}
-              className="flex items-center justify-between w-full p-4 hover:bg-slate-800 transition-colors text-left"
+              className="flex items-center justify-between w-full p-4 hover:bg-emerald-500/[0.06] transition-colors text-left group/visited"
               title="Open visited stadiums"
             >
                <div className="flex items-center gap-3 min-w-0">
@@ -561,7 +561,7 @@ function App() {
                     </span>
                   </div>
                </div>
-               <CheckCircle className="w-4 h-4 text-emerald-500/70 shrink-0" />
+               <CheckCircle className="w-4 h-4 text-emerald-500/70 shrink-0 group-hover/visited:text-emerald-400 transition-colors" />
             </button>
 
             {visitedByCountry.length > 0 && (
@@ -596,7 +596,7 @@ function App() {
               placeholder="Search stadium..."
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setSearchError(null); }}
-              className="w-full bg-slate-950 border border-slate-700 text-slate-200 text-sm rounded-xl pl-10 pr-10 py-2.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all placeholder:text-slate-600"
+              className="w-full bg-slate-950/80 border border-slate-700/80 text-slate-200 text-sm rounded-xl pl-10 pr-10 py-2.5 focus:outline-none focus:border-emerald-400/70 focus:ring-1 focus:ring-emerald-400/30 transition-all placeholder:text-slate-600 hover:border-slate-600"
             />
             {isSearchingAI && (
                 <div className="absolute right-3 top-2.5">
@@ -615,6 +615,19 @@ function App() {
                 Press Enter to search globally with AI
              </div>
           )}
+
+          <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex justify-center">
+            <a
+              href="https://buymeacoffee.com/tomerchermesh"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-emerald-400 transition-colors"
+              title="Support Stadiumap"
+            >
+              <Coffee className="w-3.5 h-3.5 shrink-0 text-emerald-500/70 group-hover:text-emerald-400 transition-colors" />
+              Buy me a coffee
+            </a>
+          </div>
         </div>
 
         {/* Scanning Indicator */}
@@ -770,34 +783,33 @@ function App() {
 
       
       
-      {/* Footer / Credits - Absolute Bottom */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
-         <div className="bg-slate-900/80 backdrop-blur px-4 py-2 rounded-full border border-slate-800 shadow-2xl flex items-center gap-2">
-            <span className="text-[10px] font-medium text-slate-400 tracking-wide">
-               © 2026 by Tomer Chermesh with <span className="text-purple-400 font-bold">Gemini 3 Pro</span>
-            </span>
-         </div>
+      {/* Status top-right */}
+      <div className="absolute top-4 right-4 z-10 hidden md:flex bg-slate-900/80 backdrop-blur text-slate-400 text-xs px-3 py-1.5 rounded-lg border border-slate-800 items-center gap-2 shadow-xl pointer-events-none max-w-[18rem]">
+         {currentZoom < 6 ? (
+             <>
+                 <span>Zoom in to reveal more stadiums</span>
+                 <Search className="w-3 h-3 text-slate-500 shrink-0" />
+             </>
+         ) : aiUnavailable ? (
+             <>
+                 <span className="text-amber-400">AI discovery unavailable: check the Gemini API key and billing</span>
+                 <Radar className="w-3 h-3 text-amber-400 shrink-0" />
+             </>
+         ) : (
+             <>
+                 <span>Scanning Active</span>
+                 <Radar className="w-3 h-3 text-emerald-500 animate-pulse shrink-0" />
+             </>
+         )}
       </div>
 
-      {/* Mobile Instruction Overlay */}
-      <div className="absolute bottom-16 right-6 z-10 md:block hidden pointer-events-none">
-         <div className="bg-slate-900/80 backdrop-blur text-slate-400 text-xs px-3 py-1.5 rounded-lg border border-slate-800 flex items-center gap-2 shadow-xl">
-            {currentZoom < 6 ? (
-                <>
-                    <span>Zoom in to reveal more stadiums</span>
-                    <Search className="w-3 h-3 text-slate-500" />
-                </>
-            ) : aiUnavailable ? (
-                <>
-                    <span className="text-amber-400">AI discovery unavailable: check the Gemini API key and billing</span>
-                    <Radar className="w-3 h-3 text-amber-400" />
-                </>
-            ) : (
-                <>
-                    <span>Scanning Active</span>
-                    <Radar className="w-3 h-3 text-emerald-500 animate-pulse" />
-                </>
-            )}
+      {/* Credit bottom-center, above map attribution */}
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
+         <div className="bg-slate-900/80 backdrop-blur px-4 py-2 rounded-full border border-slate-800 shadow-2xl">
+            <p className="text-[10px] font-medium text-slate-400 tracking-wide whitespace-nowrap">
+               © 2026 by Tomer Chermesh with{' '}
+               <span className="text-cyan-400 font-bold">Gemini</span>
+            </p>
          </div>
       </div>
 
