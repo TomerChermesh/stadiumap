@@ -3,14 +3,22 @@ import { User } from 'lucide-react';
 
 interface ProfileAvatarProps {
   picture?: string | null;
+  className?: string;
+  iconClassName?: string;
 }
 
-export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({ picture }) => {
+export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
+  picture,
+  className = 'w-10 h-10',
+  iconClassName = 'w-5 h-5',
+}) => {
   const [failed, setFailed] = useState(false);
   const showPicture = picture && !failed;
 
   return (
-    <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center border border-slate-700 overflow-hidden">
+    <div
+      className={`rounded-full bg-slate-800 flex items-center justify-center border border-slate-700 overflow-hidden shrink-0 ${className}`}
+    >
       {showPicture ? (
         <img
           src={picture}
@@ -20,7 +28,7 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({ picture }) => {
           onError={() => setFailed(true)}
         />
       ) : (
-        <User className="w-5 h-5 text-slate-400" />
+        <User className={`text-slate-400 ${iconClassName}`} />
       )}
     </div>
   );

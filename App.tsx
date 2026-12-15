@@ -62,14 +62,24 @@ const createCustomIcon = (isVisited: boolean, isSelected: boolean) => {
 };
 
 // Component to handle map events (drag/zoom)
-const MapEvents = ({ onBoundsChange }: { onBoundsChange: (bounds: any, zoom: number) => void }) => {
+const MapEvents = ({
+  onBoundsChange,
+  onMapClick,
+}: {
+  onBoundsChange: (bounds: any, zoom: number) => void;
+  onMapClick?: () => void;
+}) => {
   const map = useMapEvents({
     moveend: () => {
       onBoundsChange(map.getBounds(), map.getZoom());
     },
     zoomend: () => {
       onBoundsChange(map.getBounds(), map.getZoom());
-    }
+    },
+    // Marker clicks don't bubble to the map in Leaflet, so this only fires on empty map
+    click: () => {
+      onMapClick?.();
+    },
   });
   return null;
 };
@@ -116,6 +126,8 @@ function App() {
   const [allStadiums, setAllStadiums] = useState<Stadium[]>(() => loadKnownStadiums());
   const [visitedList, setVisitedList] = useState<VisitedStadium[]>([]);
   const [selectedStadium, setSelectedStadium] = useState<Stadium | null>(null);
+  /** 0 = full hero, 1 = collapsed bar (image + title stay visible together). */
+  const [stadiumHeroCollapse, setStadiumHeroCollapse] = useState(0);
   const [insights, setInsights] = useState<Record<string, AIInsight>>({});
   const [isLoadingInsight, setIsLoadingInsight] = useState<boolean>(false);
   const [isLoadingImage, setIsLoadingImage] = useState(false);
@@ -135,6 +147,14 @@ function App() {
     setVisitedFocusCountry(country ?? null);
     setIsVisitedListOpen(true);
   };
+
+  useEffect(() => {
+    setStadiumHeroCollapse(0);
+  }, [selectedStadium?.id]);
+
+  const HERO_MAX = 176;
+  const HERO_MIN = 72;
+  const stadiumHeroHeight = HERO_MAX - (HERO_MAX - HERO_MIN) * stadiumHeroCollapse;
   const [currentUser, setCurrentUser] = useState<string | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
@@ -573,7 +593,10 @@ function App() {
           
           {/* Logic Components */}
           <MapController selectedCoordinates={selectedStadium?.coordinates || null} />
-          <MapEvents onBoundsChange={handleBoundsChange} />
+          <MapEvents
+            onBoundsChange={handleBoundsChange}
+            onMapClick={() => setSelectedStadium(null)}
+          />
           <MapResizer />
 
           {filteredStadiums.map((stadium) => {
@@ -598,138 +621,187 @@ function App() {
         </MapContainer>
       </div>
 
-      {/* UI Overlay Layer - Z-Index 10 */}
-      <div className="absolute top-4 left-4 z-10 w-80 md:w-96 flex flex-col gap-4 pointer-events-none">
+      {/* UI Overlay Layer — fixed column height when a stadium is open so the card scrolls inside the viewport */}
+      <div
+        className={`absolute top-4 left-4 right-4 md:right-auto z-10 w-auto md:w-96 flex flex-col gap-3 pointer-events-none ${
+          selectedStadium ? 'h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)]' : 'max-h-[calc(100dvh-2rem)]'
+        }`}
+      >
         
-        {/* Header Card */}
-        <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/80 p-6 rounded-2xl shadow-2xl shadow-cyan-950/20 pointer-events-auto ring-1 ring-inset ring-white/[0.03]">
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-3">
-              <StadiumapLogo className="h-12 w-auto drop-shadow-[0_4px_10px_rgba(34,211,238,0.35)]" />
-              <div>
-                <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400">
-                  Stadiumap
-                </h1>
-                <p className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Football stadiums visited</p>
-              </div>
-            </div>
-            
-            {/* User Auth Status */}
-            {account || currentUser ? (
-               <button 
-                onClick={handleLogout}
-                className="flex flex-col items-end group"
-                title="Switch profile"
-               >
-                 <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-full border border-slate-700 group-hover:border-red-500/50 transition-colors">
-                    <span className="text-xs font-semibold text-white">{account?.name ?? currentUser}</span>
-                    <LogOut className="w-3 h-3 text-slate-400 group-hover:text-red-400" />
-                 </div>
-               </button>
-            ) : (
-              <button 
-                onClick={() => setIsAuthModalOpen(true)}
-                className="p-2 bg-slate-800 hover:bg-emerald-500 text-slate-300 hover:text-white rounded-lg transition-all border border-slate-700 hover:border-emerald-400"
-                title="Choose a profile to save visits"
-              >
-                <LogIn className="w-5 h-5" />
-              </button>
-            )}
-          </div>
-
-          <div className="mb-4 rounded-xl border border-slate-700/60 bg-gradient-to-b from-slate-800/70 to-slate-900/50 overflow-hidden">
+        {/* Header — collapses to a slim profile bar while a stadium is open; expands again on close (X) */}
+        <div
+          className={`bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl shadow-2xl shadow-cyan-950/20 pointer-events-auto ring-1 ring-inset ring-white/[0.03] shrink-0 transition-all duration-300 ${
+            selectedStadium ? 'p-2.5' : 'p-5 sm:p-6'
+          }`}
+        >
+          {selectedStadium ? (
             <button
               type="button"
-              onClick={() => openVisitedList()}
-              className="flex items-center justify-between w-full p-4 hover:bg-emerald-500/[0.06] transition-colors text-left group/visited"
-              title="Open visited stadiums"
+              onClick={() => setSelectedStadium(null)}
+              className="flex items-center gap-2.5 min-w-0 w-full text-left rounded-xl hover:bg-slate-800/50 transition-colors -m-1 p-1"
+              title="Close stadium"
             >
-               <div className="flex items-center gap-3 min-w-0">
-                  <ProfileAvatar key={account?.picture ?? 'none'} picture={account?.picture} />
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-xs text-slate-400 font-medium uppercase tracking-wide">Visited</span>
-                    <span className="text-white font-bold">
-                      {visitedCount}{' '}
-                      <span className="text-slate-600 text-xs font-normal">Stadiums</span>
-                      {countryCount > 0 && (
-                        <span className="text-slate-500 text-xs font-normal">
-                          {' '}· {countryCount} {countryCount === 1 ? 'country' : 'countries'}
-                        </span>
-                      )}
-                    </span>
-                  </div>
-               </div>
-               <CheckCircle className="w-4 h-4 text-emerald-500/70 shrink-0 group-hover/visited:text-emerald-400 transition-colors" />
-            </button>
-
-            {visitedByCountry.length > 0 && (
-              <div className="w-full px-4 pb-3 border-t border-slate-800/80">
-                <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-2 pt-2.5">
-                  <Globe2 className="w-3 h-3 text-emerald-500/80" />
-                  By country
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {visitedByCountry.map(({ country, count }) => (
-                    <button
-                      key={country}
-                      type="button"
-                      onClick={() => openVisitedList(country)}
-                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-950/60 border border-slate-700/80 text-[11px] hover:border-emerald-500/40 transition-colors"
-                      title={`Open ${country}`}
-                    >
-                      <CountryFlag country={country} className="w-3.5 h-2.5" />
-                      <span className="text-slate-300 truncate max-w-[7.5rem]">{country}</span>
-                      <span className="text-emerald-400 font-bold">{count}</span>
-                    </button>
-                  ))}
-                </div>
+              <StadiumapLogo className="h-8 w-auto shrink-0 drop-shadow-[0_2px_6px_rgba(34,211,238,0.3)]" />
+              <div className="min-w-0 flex-1">
+                <h1 className="text-sm font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400 truncate leading-tight">
+                  Stadiumap
+                </h1>
+                <span className="text-[10px] text-slate-400 truncate block">
+                  {visitedCount} visited
+                  {countryCount > 0 ? ` · ${countryCount} countries` : ''}
+                </span>
               </div>
-            )}
-          </div>
-
-          <form onSubmit={handleSearchSubmit} className="relative">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
-            <input 
-              type="text" 
-              placeholder="Search stadium..."
-              value={searchTerm}
-              onChange={(e) => { setSearchTerm(e.target.value); setSearchError(null); }}
-              className="w-full bg-slate-950/80 border border-slate-700/80 text-slate-200 text-sm rounded-xl pl-10 pr-10 py-2.5 focus:outline-none focus:border-emerald-400/70 focus:ring-1 focus:ring-emerald-400/30 transition-all placeholder:text-slate-600 hover:border-slate-600"
-            />
-            {isSearchingAI && (
-                <div className="absolute right-3 top-2.5">
-                    <Loader2 className="w-4 h-4 animate-spin text-emerald-500" />
+              {account || currentUser ? (
+                <span className="flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full bg-slate-800 border border-slate-700 shrink-0">
+                  <ProfileAvatar
+                    key={account?.picture ?? 'none'}
+                    picture={account?.picture}
+                    className="w-6 h-6"
+                    iconClassName="w-3 h-3"
+                  />
+                  <span className="text-[10px] font-semibold text-white max-w-[5.5rem] truncate">
+                    {account?.name ?? currentUser}
+                  </span>
+                </span>
+              ) : (
+                <span className="p-1.5 bg-slate-800 text-slate-300 rounded-lg border border-slate-700 shrink-0">
+                  <LogIn className="w-4 h-4" />
+                </span>
+              )}
+            </button>
+          ) : (
+            <>
+              <div className="flex items-center justify-between mb-5">
+                <div className="flex items-center gap-3">
+                  <StadiumapLogo className="h-12 w-auto drop-shadow-[0_4px_10px_rgba(34,211,238,0.35)]" />
+                  <div>
+                    <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400">
+                      Stadiumap
+                    </h1>
+                    <p className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Football stadiums visited</p>
+                  </div>
                 </div>
-            )}
-          </form>
-          
-          {searchError && (
-            <div className="mt-2 text-xs text-red-400 bg-red-400/10 p-2 rounded border border-red-400/20 animate-in fade-in">
-                {searchError}
-            </div>
-          )}
-          {searchTerm && filteredStadiums.length === 0 && !isSearchingAI && !searchError && (
-             <div className="mt-2 text-[10px] text-slate-500 text-center">
-                Press Enter to search globally with AI
-             </div>
-          )}
 
-          <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex justify-center">
-            <a
-              href="https://buymeacoffee.com/tomerchermesh"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-emerald-400 transition-colors"
-              title="Support Stadiumap"
-            >
-              <Coffee className="w-3.5 h-3.5 shrink-0 text-emerald-500/70 group-hover:text-emerald-400 transition-colors" />
-              Buy me a coffee
-            </a>
-          </div>
+                {account || currentUser ? (
+                  <button
+                    onClick={handleLogout}
+                    className="flex flex-col items-end group"
+                    title="Switch profile"
+                  >
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-full border border-slate-700 group-hover:border-red-500/50 transition-colors">
+                      <span className="text-xs font-semibold text-white">{account?.name ?? currentUser}</span>
+                      <LogOut className="w-3 h-3 text-slate-400 group-hover:text-red-400" />
+                    </div>
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setIsAuthModalOpen(true)}
+                    className="p-2 bg-slate-800 hover:bg-emerald-500 text-slate-300 hover:text-white rounded-lg transition-all border border-slate-700 hover:border-emerald-400"
+                    title="Choose a profile to save visits"
+                  >
+                    <LogIn className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="mb-4 rounded-xl border border-slate-700/60 bg-gradient-to-b from-slate-800/70 to-slate-900/50 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => openVisitedList()}
+                  className="flex items-center justify-between w-full p-4 hover:bg-emerald-500/[0.06] transition-colors text-left group/visited"
+                  title="Open visited stadiums"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <ProfileAvatar key={account?.picture ?? 'none'} picture={account?.picture} />
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs text-slate-400 font-medium uppercase tracking-wide">Visited</span>
+                      <span className="text-white font-bold">
+                        {visitedCount}{' '}
+                        <span className="text-slate-600 text-xs font-normal">Stadiums</span>
+                        {countryCount > 0 && (
+                          <span className="text-slate-500 text-xs font-normal">
+                            {' '}· {countryCount} {countryCount === 1 ? 'country' : 'countries'}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                  <CheckCircle className="w-4 h-4 text-emerald-500/70 shrink-0 group-hover/visited:text-emerald-400 transition-colors" />
+                </button>
+
+                {visitedByCountry.length > 0 && (
+                  <div className="w-full px-4 pb-3 border-t border-slate-800/80">
+                    <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-2 pt-2.5">
+                      <Globe2 className="w-3 h-3 text-emerald-500/80" />
+                      By country
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {visitedByCountry.map(({ country, count }) => (
+                        <button
+                          key={country}
+                          type="button"
+                          onClick={() => openVisitedList(country)}
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-950/60 border border-slate-700/80 text-[11px] hover:border-emerald-500/40 transition-colors"
+                          title={`Open ${country}`}
+                        >
+                          <CountryFlag country={country} className="w-3.5 h-2.5" />
+                          <span className="text-slate-300 truncate max-w-[7.5rem]">{country}</span>
+                          <span className="text-emerald-400 font-bold">{count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <form onSubmit={handleSearchSubmit} className="relative">
+                <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search stadium..."
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setSearchError(null);
+                  }}
+                  className="w-full bg-slate-950/80 border border-slate-700/80 text-slate-200 text-sm rounded-xl pl-10 pr-10 py-2.5 focus:outline-none focus:border-emerald-400/70 focus:ring-1 focus:ring-emerald-400/30 transition-all placeholder:text-slate-600 hover:border-slate-600"
+                />
+                {isSearchingAI && (
+                  <div className="absolute right-3 top-2.5">
+                    <Loader2 className="w-4 h-4 animate-spin text-emerald-500" />
+                  </div>
+                )}
+              </form>
+
+              {searchError && (
+                <div className="mt-2 text-xs text-red-400 bg-red-400/10 p-2 rounded border border-red-400/20 animate-in fade-in">
+                  {searchError}
+                </div>
+              )}
+              {searchTerm && filteredStadiums.length === 0 && !isSearchingAI && !searchError && (
+                <div className="mt-2 text-[10px] text-slate-500 text-center">
+                  Press Enter to search globally with AI
+                </div>
+              )}
+
+              <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex justify-center">
+                <a
+                  href="https://buymeacoffee.com/tomerchermesh"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-emerald-400 transition-colors"
+                  title="Support Stadiumap"
+                >
+                  <Coffee className="w-3.5 h-3.5 shrink-0 text-emerald-500/70 group-hover:text-emerald-400 transition-colors" />
+                  Buy me a coffee
+                </a>
+              </div>
+            </>
+          )}
         </div>
 
-        {/* Scanning Indicator */}
-        {isScanning && (
+        {/* Scanning Indicator — keep out of the way while reading a stadium card */}
+        {isScanning && !selectedStadium && (
            <div className="bg-blue-900/90 backdrop-blur border border-blue-500/50 p-3 rounded-xl shadow-lg flex items-center gap-3 animate-in slide-in-from-left-5 fade-in duration-300 pointer-events-auto">
               <Radar className="w-5 h-5 text-blue-400 animate-spin-slow" />
               <div>
@@ -739,16 +811,23 @@ function App() {
            </div>
         )}
 
-        {/* Selected Stadium Detail Card */}
+        {/* Selected Stadium Detail Card — hero (image+title) shrinks together on scroll, never fully gone */}
         {selectedStadium && (
-          <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in slide-in-from-left-5 duration-300 pointer-events-auto max-h-[60vh]">
-            <div className="relative h-48 w-full group bg-slate-950">
+          <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in slide-in-from-left-5 duration-300 pointer-events-auto flex-1 min-h-0">
+            <div
+              className="relative w-full group bg-slate-950 shrink-0 overflow-hidden"
+              style={{ height: stadiumHeroHeight }}
+            >
               {selectedStadium.imageUrl ? (
-                <img 
-                  src={selectedStadium.imageUrl} 
+                <img
+                  src={selectedStadium.imageUrl}
                   alt={selectedStadium.name}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  className="w-full h-full object-cover"
+                  style={{
+                    transform: `scale(${1 + stadiumHeroCollapse * 0.08})`,
+                    transformOrigin: 'center top',
+                  }}
                   onError={(e) => {
                     const img = e.currentTarget;
                     const { lat, lng } = selectedStadium.coordinates;
@@ -759,7 +838,11 @@ function App() {
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-slate-600">
-                  {isLoadingImage ? <Loader2 className="w-6 h-6 animate-spin text-emerald-500" /> : <MapPin className="w-8 h-8" />}
+                  {isLoadingImage ? (
+                    <Loader2 className="w-6 h-6 animate-spin text-emerald-500" />
+                  ) : (
+                    <MapPin className="w-8 h-8" />
+                  )}
                 </div>
               )}
               {isLoadingImage && selectedStadium.imageUrl && (
@@ -767,23 +850,48 @@ function App() {
                   <Loader2 className="w-6 h-6 animate-spin text-emerald-400" />
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/20 to-transparent opacity-90"></div>
-              <button 
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent opacity-95" />
+              <button
                 onClick={() => setSelectedStadium(null)}
-                className="absolute top-3 right-3 p-2 bg-black/40 hover:bg-black/60 text-white rounded-full backdrop-blur-md transition-all border border-white/10"
+                className="absolute top-2.5 right-2.5 p-2 bg-black/40 hover:bg-black/60 text-white rounded-full backdrop-blur-md transition-all border border-white/10 z-10"
+                aria-label="Close stadium"
               >
                 <X className="w-4 h-4" />
               </button>
-              <div className="absolute bottom-4 left-5 right-5">
-                <h2 className="text-2xl font-bold text-white leading-tight mb-1 drop-shadow-lg">{selectedStadium.name}</h2>
-                {selectedStadium.commonName && (
-                  <p className="text-sm text-emerald-400 font-bold tracking-wide">{selectedStadium.commonName}</p>
+              <div
+                className="absolute left-4 right-12 flex flex-col justify-end"
+                style={{
+                  bottom: 8 + (1 - stadiumHeroCollapse) * 6,
+                  top: stadiumHeroCollapse > 0.55 ? 8 : undefined,
+                }}
+              >
+                <h2
+                  className="font-bold text-white leading-tight drop-shadow-lg truncate"
+                  style={{ fontSize: `${1.35 - stadiumHeroCollapse * 0.4}rem` }}
+                >
+                  {selectedStadium.name}
+                </h2>
+                {selectedStadium.commonName && stadiumHeroCollapse < 0.85 && (
+                  <p
+                    className="text-emerald-400 font-bold tracking-wide truncate"
+                    style={{
+                      fontSize: `${0.875 - stadiumHeroCollapse * 0.15}rem`,
+                      opacity: 1 - stadiumHeroCollapse * 0.7,
+                    }}
+                  >
+                    {selectedStadium.commonName}
+                  </p>
                 )}
               </div>
             </div>
 
-            <div className="p-5 overflow-y-auto custom-scrollbar">
-              {/* Visited Toggle */}
+            <div
+              className="p-4 sm:p-5 overflow-y-auto overscroll-contain flex-1 min-h-0 custom-scrollbar pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+              onScroll={(e) => {
+                const y = e.currentTarget.scrollTop;
+                setStadiumHeroCollapse(Math.min(1, Math.max(0, y / 110)));
+              }}
+            >
               <button
                 onClick={() => toggleVisited(selectedStadium)}
                 className={`w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm uppercase tracking-wide transition-all duration-200 mb-6 shadow-lg ${
@@ -804,76 +912,90 @@ function App() {
                   </>
                 )}
               </button>
-              
+
               {!account && !currentUser && !visitedIdSet.has(selectedStadium.id) && (
-                  <p className="text-xs text-slate-500 text-center -mt-4 mb-4">
-                      <button onClick={() => setIsAuthModalOpen(true)} className="underline hover:text-emerald-400">Choose a profile</button> to save this permanently
-                  </p>
+                <p className="text-xs text-slate-500 text-center -mt-4 mb-4">
+                  <button
+                    onClick={() => setIsAuthModalOpen(true)}
+                    className="underline hover:text-emerald-400"
+                  >
+                    Choose a profile
+                  </button>{' '}
+                  to save this permanently
+                </p>
               )}
 
-              {/* Details Grid */}
               <div className="grid grid-cols-2 gap-3 mb-6">
                 <div className="bg-slate-950/50 p-3 rounded-xl border border-slate-800/50 hover:border-slate-700 transition-colors">
                   <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold uppercase tracking-wider mb-1">
                     <MapPin className="w-3 h-3" />
                     Location
                   </div>
-                  <div className="text-slate-200 text-sm font-semibold truncate">{selectedStadium.city}, {selectedStadium.country}</div>
+                  <div className="text-slate-200 text-sm font-semibold truncate">
+                    {selectedStadium.city}, {selectedStadium.country}
+                  </div>
                 </div>
                 <div className="bg-slate-950/50 p-3 rounded-xl border border-slate-800/50 hover:border-slate-700 transition-colors">
                   <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold uppercase tracking-wider mb-1">
                     <Users className="w-3 h-3" />
                     Capacity
                   </div>
-                  <div className="text-slate-200 text-sm font-semibold">{selectedStadium.capacity.toLocaleString()}</div>
+                  <div className="text-slate-200 text-sm font-semibold">
+                    {selectedStadium.capacity.toLocaleString()}
+                  </div>
                 </div>
               </div>
 
               <div className="mb-6">
                 <h3 className="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-2">Home Teams</h3>
                 <div className="flex flex-wrap gap-2">
-                  {selectedStadium.homeTeams.map(team => (
-                    <span key={team} className="px-3 py-1 bg-slate-800 text-slate-200 text-xs font-medium rounded-full border border-slate-700">
+                  {selectedStadium.homeTeams.map((team) => (
+                    <span
+                      key={team}
+                      className="px-3 py-1 bg-slate-800 text-slate-200 text-xs font-medium rounded-full border border-slate-700"
+                    >
                       {team}
                     </span>
                   ))}
                 </div>
               </div>
 
-              {/* AI Insights Section */}
               <div className="border-t border-slate-800 pt-4">
-                 <div className="flex items-center gap-2 mb-3">
-                    <div className="p-1 bg-purple-500/20 rounded">
-                        <Info className="w-4 h-4 text-purple-400" />
-                    </div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-purple-400">Gemini Insights</span>
-                 </div>
-                 
-                 {isLoadingInsight ? (
-                   <div className="flex flex-col items-center justify-center py-6 text-slate-500 gap-3 bg-slate-950/30 rounded-xl border border-slate-800 border-dashed">
-                      <Loader2 className="w-6 h-6 animate-spin text-purple-500" />
-                      <span className="text-xs font-medium">Analyzing stadium history...</span>
-                   </div>
-                 ) : insights[selectedStadium.id] ? (
-                   <div className="space-y-3 animate-in fade-in duration-500">
-                      <p className="text-sm text-slate-300 leading-relaxed">
-                        {insights[selectedStadium.id].description}
-                      </p>
-                      <div className="bg-gradient-to-br from-purple-900/20 to-slate-900/50 p-4 rounded-xl border border-purple-500/20 relative overflow-hidden">
-                        <div className="absolute -right-4 -top-4 w-16 h-16 bg-purple-500/10 rounded-full blur-2xl"></div>
-                        <p className="text-[10px] font-bold text-purple-300 uppercase tracking-wider mb-1">Did you know?</p>
-                        <p className="text-xs text-slate-300 italic relative z-10">
-                          "{insights[selectedStadium.id].funFact}"
-                        </p>
-                      </div>
-                   </div>
-                 ) : (
-                   <div className="text-center py-2">
-                      <p className="text-xs text-slate-500">Insights load automatically.</p>
-                   </div>
-                 )}
-              </div>
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="p-1 bg-purple-500/20 rounded">
+                    <Info className="w-4 h-4 text-purple-400" />
+                  </div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-purple-400">
+                    Gemini Insights
+                  </span>
+                </div>
 
+                {isLoadingInsight ? (
+                  <div className="flex flex-col items-center justify-center py-6 text-slate-500 gap-3 bg-slate-950/30 rounded-xl border border-slate-800 border-dashed">
+                    <Loader2 className="w-6 h-6 animate-spin text-purple-500" />
+                    <span className="text-xs font-medium">Analyzing stadium history...</span>
+                  </div>
+                ) : insights[selectedStadium.id] ? (
+                  <div className="space-y-3 animate-in fade-in duration-500">
+                    <p className="text-sm text-slate-300 leading-relaxed">
+                      {insights[selectedStadium.id].description}
+                    </p>
+                    <div className="bg-gradient-to-br from-purple-900/20 to-slate-900/50 p-4 rounded-xl border border-purple-500/20 relative overflow-hidden">
+                      <div className="absolute -right-4 -top-4 w-16 h-16 bg-purple-500/10 rounded-full blur-2xl" />
+                      <p className="text-[10px] font-bold text-purple-300 uppercase tracking-wider mb-1">
+                        Did you know?
+                      </p>
+                      <p className="text-xs text-slate-300 italic relative z-10">
+                        "{insights[selectedStadium.id].funFact}"
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-2">
+                    <p className="text-xs text-slate-500">Insights load automatically.</p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -901,8 +1023,8 @@ function App() {
          )}
       </div>
 
-      {/* Credit bottom-center, above map attribution */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
+      {/* Credit bottom-center, above map attribution — hide while stadium card is open */}
+      <div className={`absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none ${selectedStadium ? 'hidden' : ''}`}>
          <div className="bg-slate-900/80 backdrop-blur px-4 py-2 rounded-full border border-slate-800 shadow-2xl">
             <p className="text-[10px] font-medium text-slate-400 tracking-wide whitespace-nowrap">
                © 2026 by Tomer Chermesh with{' '}

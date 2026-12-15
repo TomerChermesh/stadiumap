@@ -20,7 +20,25 @@
         overflow: hidden;
         background-color: #0f172a; /* Pre-fill background color */
       }
-      /* Custom Scrollbar */
+      /* Custom Scrollbar — visible enough to discover on mobile/desktop */
+      .custom-scrollbar {
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: #64748b transparent;
+      }
+      .custom-scrollbar::-webkit-scrollbar {
+        width: 6px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #475569;
+        border-radius: 999px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: #64748b;
+      }
       ::-webkit-scrollbar {
         width: 8px;
       }
