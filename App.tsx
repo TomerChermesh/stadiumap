@@ -331,8 +331,9 @@ function App() {
         >
            {/* Dark Mode Tiles with noWrap to prevent repetition */}
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+            attribution='Tiles &copy; <a href="https://www.esri.com">Esri</a> &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+            maxNativeZoom={16}
             noWrap={true}
           />
           
@@ -582,7 +583,7 @@ function App() {
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
          <div className="bg-slate-900/80 backdrop-blur px-4 py-2 rounded-full border border-slate-800 shadow-2xl flex items-center gap-2">
             <span className="text-[10px] font-medium text-slate-400 tracking-wide">
-               © 2025 by Tomer Chermesh with <span className="text-purple-400 font-bold">Gemini 3 Pro</span>
+               © 2026 by Tomer Chermesh with <span className="text-purple-400 font-bold">Gemini 3 Pro</span>
             </span>
          </div>
       </div>
