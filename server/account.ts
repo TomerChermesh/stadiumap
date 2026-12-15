@@ -1,19 +1,22 @@
 import { neon } from "@neondatabase/serverless";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { upgradeVisitedPayload, visitedNeedsUpgrade } from "../shared/upgradeVisited";
+import {
+  mergeVisitedStadiums,
+  parseVisitedStadiums,
+  VisitedStadium,
+} from "../shared/visitedStadiums";
 import { Env } from "./env";
 import { clearSessionCookie, createSessionCookie, readSession } from "./session";
 
 const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
-
-const MAX_VISITED = 5000;
-const MAX_ID_LENGTH = 120;
 
 interface UserRow {
   google_sub: string;
   email: string | null;
   name: string | null;
   picture: string | null;
-  visited: string[];
+  visited: unknown;
 }
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}): Response =>
@@ -36,11 +39,24 @@ const parsePicture = (value: unknown): string | null => {
   }
 };
 
-/** Returns a clean, de-duplicated list of stadium ids, or null if the input isn't one. */
-const parseVisited = (value: unknown): string[] | null => {
-  if (!Array.isArray(value) || value.length > MAX_VISITED) return null;
-  if (!value.every((id) => typeof id === "string" && id.length > 0 && id.length <= MAX_ID_LENGTH)) return null;
-  return [...new Set(value as string[])];
+const visitedFromRow = (value: unknown): VisitedStadium[] => parseVisitedStadiums(value) ?? [];
+
+/** Upgrade legacy id-only visits and persist when the row improved. */
+const resolveVisited = async (
+  databaseUrl: string,
+  googleSub: string,
+  raw: unknown
+): Promise<VisitedStadium[]> => {
+  const upgraded = upgradeVisitedPayload(raw) ?? [];
+  if (visitedNeedsUpgrade(raw)) {
+    const sql = neon(databaseUrl);
+    await sql`
+      UPDATE users
+      SET visited = ${JSON.stringify(upgraded)}::jsonb, updated_at = now()
+      WHERE google_sub = ${googleSub}
+    `;
+  }
+  return upgraded;
 };
 
 const isConfigured = (env: Env): env is Required<Pick<Env, "DATABASE_URL" | "SESSION_SECRET" | "GOOGLE_CLIENT_ID">> & Env =>
@@ -57,7 +73,9 @@ export const getMe = async (request: Request, env: Env): Promise<Response> => {
   const sql = neon(env.DATABASE_URL);
   const rows = (await sql`SELECT google_sub, email, name, picture, visited FROM users WHERE google_sub = ${session.sub}`) as UserRow[];
   if (rows.length === 0) return json({ user: null }, 200, { "Set-Cookie": clearSessionCookie() });
-  return json({ user: publicUser(rows[0]), visited: rows[0].visited });
+
+  const visited = await resolveVisited(env.DATABASE_URL, rows[0].google_sub, rows[0].visited);
+  return json({ user: publicUser(rows[0]), visited });
 };
 
 /**
@@ -67,7 +85,7 @@ export const getMe = async (request: Request, env: Env): Promise<Response> => {
 export const signInWithGoogle = async (body: any, env: Env): Promise<Response> => {
   if (!isConfigured(env)) return json({ error: "accounts_not_configured" }, 503);
 
-  const localVisited = parseVisited(body?.localVisited ?? []);
+  const localVisited = upgradeVisitedPayload(body?.localVisited ?? []);
   if (typeof body?.credential !== "string" || !localVisited) {
     return json({ error: "invalid_request" }, 400);
   }
@@ -89,7 +107,8 @@ export const signInWithGoogle = async (body: any, env: Env): Promise<Response> =
 
   const sql = neon(env.DATABASE_URL);
   const existing = (await sql`SELECT visited FROM users WHERE google_sub = ${sub}`) as Pick<UserRow, "visited">[];
-  const visited = [...new Set([...(existing[0]?.visited ?? []), ...localVisited])].slice(0, MAX_VISITED);
+  const existingUpgraded = upgradeVisitedPayload(existing[0]?.visited ?? []) ?? [];
+  const visited = mergeVisitedStadiums(existingUpgraded, localVisited);
 
   const rows = (await sql`
     INSERT INTO users (google_sub, email, name, picture, visited)
@@ -101,7 +120,7 @@ export const signInWithGoogle = async (body: any, env: Env): Promise<Response> =
   `) as UserRow[];
 
   return json(
-    { user: publicUser(rows[0]), visited: rows[0].visited },
+    { user: publicUser(rows[0]), visited: visitedFromRow(rows[0].visited) },
     200,
     { "Set-Cookie": await createSessionCookie(sub, env.SESSION_SECRET) }
   );
@@ -114,7 +133,7 @@ export const saveVisits = async (request: Request, body: any, env: Env): Promise
   const session = await readSession(request, env.SESSION_SECRET);
   if (!session) return json({ error: "not_signed_in" }, 401);
 
-  const visited = parseVisited(body?.visited);
+  const visited = upgradeVisitedPayload(body?.visited) ?? parseVisitedStadiums(body?.visited);
   if (!visited) return json({ error: "invalid_request" }, 400);
 
   const sql = neon(env.DATABASE_URL);
@@ -124,5 +143,5 @@ export const saveVisits = async (request: Request, body: any, env: Env): Promise
     RETURNING visited
   `) as Pick<UserRow, "visited">[];
   if (rows.length === 0) return json({ error: "not_signed_in" }, 401, { "Set-Cookie": clearSessionCookie() });
-  return json({ visited: rows[0].visited });
+  return json({ visited: visitedFromRow(rows[0].visited) });
 };

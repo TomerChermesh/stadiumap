@@ -1,5 +1,5 @@
 import { Stadium } from "../types";
-import { INITIAL_STADIUMS } from "../constants";
+import { STADIUM_CATALOG } from "../shared/stadiumCatalog";
 
 const STORAGE_KEY = "stadiumap_known_stadiums";
 
@@ -22,15 +22,15 @@ const isStadium = (value: unknown): value is Stadium => {
 export const loadKnownStadiums = (): Stadium[] => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [...INITIAL_STADIUMS];
+    if (!raw) return [...STADIUM_CATALOG];
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [...INITIAL_STADIUMS];
+    if (!Array.isArray(parsed)) return [...STADIUM_CATALOG];
     const known = parsed.filter(isStadium);
-    const byId = new Map(INITIAL_STADIUMS.map((s) => [s.id, s]));
+    const byId = new Map(STADIUM_CATALOG.map((s) => [s.id, s]));
     for (const stadium of known) byId.set(stadium.id, { ...byId.get(stadium.id), ...stadium });
     return [...byId.values()];
   } catch {
-    return [...INITIAL_STADIUMS];
+    return [...STADIUM_CATALOG];
   }
 };
 

@@ -21,6 +21,25 @@ import {
 } from './services/accountService';
 import { resolveStadiumImage } from './services/stadiumImageService';
 import { loadKnownStadiums, rememberStadiums } from './services/knownStadiums';
+import { enrichVisitedCountries, hasRealCoords } from './services/countryFromCoords';
+import {
+  hydrateVisitedStadiums,
+  mergeVisitedStadiums,
+  parseVisitedStadiums,
+  toVisitedStadium,
+  visitedIdsOf,
+  visitedStadiumToStadium,
+  VisitedStadium,
+} from './shared/visitedStadiums';
+
+const visitedFingerprint = (list: VisitedStadium[]) =>
+  list
+    .map(
+      (s) =>
+        `${s.id}|${s.country}|${s.city}|${s.name}|${s.coordinates.lat},${s.coordinates.lng}|${s.capacity}`
+    )
+    .sort()
+    .join(';');
 
 // Define custom marker icons
 const createCustomIcon = (isVisited: boolean, isSelected: boolean) => {
@@ -95,7 +114,7 @@ const deg2rad = (deg: number) => {
 function App() {
   // State
   const [allStadiums, setAllStadiums] = useState<Stadium[]>(() => loadKnownStadiums());
-  const [visitedIds, setVisitedIds] = useState<string[]>([]);
+  const [visitedList, setVisitedList] = useState<VisitedStadium[]>([]);
   const [selectedStadium, setSelectedStadium] = useState<Stadium | null>(null);
   const [insights, setInsights] = useState<Record<string, AIInsight>>({});
   const [isLoadingInsight, setIsLoadingInsight] = useState<boolean>(false);
@@ -123,6 +142,38 @@ function App() {
   // Refs for debouncing and deduplication
   const scannedAreas = useRef<Set<string>>(new Set());
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const geocodeAttempted = useRef<Set<string>>(new Set());
+  const accountRef = useRef<Account | null>(null);
+  const currentUserRef = useRef<string | null>(null);
+  accountRef.current = account;
+  currentUserRef.current = currentUser;
+
+  const visitedIds = useMemo(() => visitedIdsOf(visitedList), [visitedList]);
+  const visitedIdSet = useMemo(() => new Set(visitedIds), [visitedIds]);
+
+  const persistVisited = (list: VisitedStadium[]) => {
+    if (accountRef.current) {
+      saveAccountVisits(list).catch((e) => console.error('Failed to save visits', e));
+      return;
+    }
+    const storageKey = currentUserRef.current
+      ? `stadiumap_visited_${currentUserRef.current}`
+      : 'stadiumap_visited_guest';
+    localStorage.setItem(storageKey, JSON.stringify(list));
+  };
+
+  const adoptVisited = (raw: unknown, known: Stadium[] = allStadiums, shouldPersist = false) => {
+    const parsed = parseVisitedStadiums(raw) ?? [];
+    const hydrated = hydrateVisitedStadiums(parsed, known);
+    setVisitedList(hydrated);
+    // Legacy id-only rows become full snapshots so country stats survive the next reload
+    if (shouldPersist && visitedFingerprint(hydrated) !== visitedFingerprint(parsed)) {
+      persistVisited(hydrated);
+    } else if (shouldPersist && Array.isArray(raw) && raw.some((item) => typeof item === 'string')) {
+      persistVisited(hydrated);
+    }
+    return hydrated;
+  };
 
   // Load User Session
   useEffect(() => {
@@ -136,7 +187,7 @@ function App() {
       .then(({ user, visited }) => {
         if (user) {
           setAccount(user);
-          setVisitedIds(visited ?? []);
+          adoptVisited(visited ?? [], loadKnownStadiums(), true);
         }
       })
       .catch((e) => console.error("Failed to load account", e));
@@ -153,23 +204,59 @@ function App() {
     const saved = localStorage.getItem(storageKey);
     if (saved) {
       try {
-        setVisitedIds(JSON.parse(saved));
+        adoptVisited(JSON.parse(saved), allStadiums, true);
       } catch (e) {
         console.error("Failed to parse visited stadiums", e);
-        setVisitedIds([]);
+        setVisitedList([]);
       }
     } else {
-      setVisitedIds([]);
+      setVisitedList([]);
     }
   }, [currentUser, account]);
+
+  // When the map learns new stadiums, fill in country/name for older id-only visits
+  useEffect(() => {
+    setVisitedList((prev) => {
+      if (prev.length === 0) return prev;
+      const hydrated = hydrateVisitedStadiums(prev, allStadiums);
+      if (visitedFingerprint(hydrated) === visitedFingerprint(prev)) return prev;
+      persistVisited(hydrated);
+      return hydrated;
+    });
+  }, [allStadiums]);
+
+  // Missing country but we have coordinates → nearest known stadium, then reverse-geocode
+  useEffect(() => {
+    const pending = visitedList.filter(
+      (entry) =>
+        (!entry.country || entry.country === 'Unknown') &&
+        hasRealCoords(entry.coordinates) &&
+        !geocodeAttempted.current.has(entry.id)
+    );
+    if (pending.length === 0) return;
+
+    pending.forEach((entry) => geocodeAttempted.current.add(entry.id));
+    let cancelled = false;
+
+    enrichVisitedCountries(visitedList, allStadiums).then((enriched) => {
+      if (cancelled) return;
+      if (visitedFingerprint(enriched) === visitedFingerprint(visitedList)) return;
+      setVisitedList(enriched);
+      persistVisited(enriched);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [visitedList, allStadiums]);
 
   // Signing in with Google merges what this browser shows now into the account
   const handleGoogleCredential = async (credential: string) => {
     try {
-      const { user, visited } = await signInWithGoogle(credential, visitedIds);
+      const { user, visited } = await signInWithGoogle(credential, visitedList);
       if (!user) return;
       setAccount(user);
-      setVisitedIds(visited ?? []);
+      adoptVisited(visited ?? [], loadKnownStadiums(), true);
       setCurrentUser(null);
       localStorage.removeItem('stadiumap_current_user');
       setIsAuthModalOpen(false);
@@ -204,25 +291,23 @@ function App() {
     setSelectedStadium(null);
   };
 
-  // Toggle Visited Status
-  const toggleVisited = (id: string) => {
-    let newVisited;
-    if (visitedIds.includes(id)) {
-      newVisited = visitedIds.filter(v => v !== id);
-    } else {
-      newVisited = [...visitedIds, id];
-    }
-    setVisitedIds(newVisited);
+  // Toggle Visited Status — store a stadium snapshot so country stats survive reloads
+  const toggleVisited = (stadium: Stadium) => {
+    const previous = visitedList;
+    const exists = visitedList.some((entry) => entry.id === stadium.id);
+    const newVisited = exists
+      ? visitedList.filter((entry) => entry.id !== stadium.id)
+      : mergeVisitedStadiums(visitedList, [toVisitedStadium(stadium)]);
+    setVisitedList(newVisited);
 
     if (account) {
-      const previous = visitedIds;
       saveAccountVisits(newVisited).catch((e) => {
         console.error("Failed to save visits", e);
-        setVisitedIds(previous);
+        setVisitedList(previous);
       });
       return;
     }
-    
+
     const storageKey = currentUser ? `stadiumap_visited_${currentUser}` : 'stadiumap_visited_guest';
     localStorage.setItem(storageKey, JSON.stringify(newVisited));
   };
@@ -406,14 +491,23 @@ function App() {
     }
   };
 
-  const visitedCount = visitedIds.length;
+  const visitedCount = visitedList.length;
   const visitedStadiums = useMemo(() => {
     const byId = new Map(allStadiums.map((s) => [s.id, s]));
-    return visitedIds
-      .map((id) => byId.get(id))
-      .filter((s): s is Stadium => Boolean(s))
+    return visitedList
+      .map((entry) => {
+        const known = byId.get(entry.id);
+        if (!known) return visitedStadiumToStadium(entry);
+        return {
+          ...known,
+          ...visitedStadiumToStadium(entry),
+          imageUrl: entry.imageUrl || known.imageUrl,
+          country: entry.country !== 'Unknown' ? entry.country : known.country,
+          city: entry.city !== 'Unknown' ? entry.city : known.city,
+        };
+      })
       .sort((a, b) => (a.commonName || a.name).localeCompare(b.commonName || b.name));
-  }, [allStadiums, visitedIds]);
+  }, [allStadiums, visitedList]);
   const visitedByCountry = useMemo(() => {
     const counts = new Map<string, number>();
     for (const stadium of visitedStadiums) {
@@ -422,9 +516,13 @@ function App() {
     }
     return [...counts.entries()]
       .map(([country, count]) => ({ country, count }))
-      .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
+      .sort((a, b) => {
+        if (a.country === 'Unknown') return 1;
+        if (b.country === 'Unknown') return -1;
+        return b.count - a.count || a.country.localeCompare(b.country);
+      });
   }, [visitedStadiums]);
-  const countryCount = visitedByCountry.length;
+  const countryCount = visitedByCountry.filter(({ country }) => country !== 'Unknown').length;
   const maxBounds: LatLngBoundsExpression = [
     [-90, -180],
     [90, 180]
@@ -479,7 +577,7 @@ function App() {
           <MapResizer />
 
           {filteredStadiums.map((stadium) => {
-            const isVisited = visitedIds.includes(stadium.id);
+            const isVisited = visitedIdSet.has(stadium.id);
             const isSelected = selectedStadium?.id === stadium.id;
 
             return (
@@ -687,14 +785,14 @@ function App() {
             <div className="p-5 overflow-y-auto custom-scrollbar">
               {/* Visited Toggle */}
               <button
-                onClick={() => toggleVisited(selectedStadium.id)}
+                onClick={() => toggleVisited(selectedStadium)}
                 className={`w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm uppercase tracking-wide transition-all duration-200 mb-6 shadow-lg ${
-                  visitedIds.includes(selectedStadium.id)
+                  visitedIdSet.has(selectedStadium.id)
                     ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 hover:bg-emerald-500/30'
                     : 'bg-white text-slate-900 hover:bg-slate-200 border border-white'
                 }`}
               >
-                {visitedIds.includes(selectedStadium.id) ? (
+                {visitedIdSet.has(selectedStadium.id) ? (
                   <>
                     <CheckCircle className="w-5 h-5" />
                     Visited
@@ -707,7 +805,7 @@ function App() {
                 )}
               </button>
               
-              {!account && !currentUser && !visitedIds.includes(selectedStadium.id) && (
+              {!account && !currentUser && !visitedIdSet.has(selectedStadium.id) && (
                   <p className="text-xs text-slate-500 text-center -mt-4 mb-4">
                       <button onClick={() => setIsAuthModalOpen(true)} className="underline hover:text-emerald-400">Choose a profile</button> to save this permanently
                   </p>

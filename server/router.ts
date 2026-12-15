@@ -1,6 +1,7 @@
 import { Env } from "./env";
 import { handleGeminiRequest } from "./gemini";
 import { getConfig, getMe, saveVisits, signInWithGoogle, signOut } from "./account";
+import { handleReverseGeocode } from "./reverseGeocode";
 import { handleStadiumImageRequest } from "./stadiumImage";
 
 const readJson = async (request: Request): Promise<unknown> => {
@@ -39,6 +40,10 @@ export const handleApi = async (request: Request, env: Env): Promise<Response> =
         return await saveVisits(request, await readJson(request), env);
       case "POST /api/stadium-image": {
         const result = await handleStadiumImageRequest(await readJson(request));
+        return Response.json(result.body, { status: result.status });
+      }
+      case "POST /api/reverse-geocode": {
+        const result = await handleReverseGeocode(await readJson(request));
         return Response.json(result.body, { status: result.status });
       }
       default:

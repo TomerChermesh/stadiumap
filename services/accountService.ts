@@ -1,3 +1,5 @@
+import { VisitedStadium } from "../shared/visitedStadiums";
+
 export interface Account {
   name: string;
   email: string | null;
@@ -6,7 +8,7 @@ export interface Account {
 
 interface AccountState {
   user: Account | null;
-  visited?: string[];
+  visited?: VisitedStadium[];
 }
 
 const request = async <T>(method: string, path: string, body?: object): Promise<T> => {
@@ -34,10 +36,12 @@ export const fetchGoogleClientId = async (): Promise<string | null> => {
 
 export const fetchCurrentAccount = (): Promise<AccountState> => request("GET", "/api/me");
 
-export const signInWithGoogle = (credential: string, localVisited: string[]): Promise<AccountState> =>
-  request("POST", "/api/auth/google", { credential, localVisited });
+export const signInWithGoogle = (
+  credential: string,
+  localVisited: VisitedStadium[]
+): Promise<AccountState> => request("POST", "/api/auth/google", { credential, localVisited });
 
 export const signOutOfAccount = (): Promise<unknown> => request("POST", "/api/auth/logout", {});
 
-export const saveAccountVisits = (visited: string[]): Promise<{ visited: string[] }> =>
+export const saveAccountVisits = (visited: VisitedStadium[]): Promise<{ visited: VisitedStadium[] }> =>
   request("PUT", "/api/visits", { visited });
