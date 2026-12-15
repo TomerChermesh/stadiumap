@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Tooltip, useMapEvents, useMap } from 'react-leaflet';
 import { Icon, LatLngBoundsExpression } from 'leaflet';
-import { MapPin, Users, Info, CheckCircle, X, Loader2, Search, Radar, LogIn, LogOut } from 'lucide-react';
+import { MapPin, Users, Info, CheckCircle, X, Loader2, Search, Radar, LogIn, LogOut, Globe2 } from 'lucide-react';
 import { INITIAL_STADIUMS } from './constants';
 import { Stadium, AIInsight } from './types';
 import { MapController } from './components/MapController';
@@ -10,6 +10,7 @@ import { AuthModal } from './components/AuthModal';
 import { StadiumapLogo } from './components/StadiumapLogo';
 import { ProfileAvatar } from './components/ProfileAvatar';
 import { VisitedListModal } from './components/VisitedListModal';
+import { CountryFlag } from './components/CountryFlag';
 import {
   Account,
   fetchCurrentAccount,
@@ -109,6 +110,12 @@ function App() {
   // Auth State
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isVisitedListOpen, setIsVisitedListOpen] = useState(false);
+  const [visitedFocusCountry, setVisitedFocusCountry] = useState<string | null>(null);
+
+  const openVisitedList = (country?: string) => {
+    setVisitedFocusCountry(country ?? null);
+    setIsVisitedListOpen(true);
+  };
   const [currentUser, setCurrentUser] = useState<string | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
@@ -407,6 +414,17 @@ function App() {
       .filter((s): s is Stadium => Boolean(s))
       .sort((a, b) => (a.commonName || a.name).localeCompare(b.commonName || b.name));
   }, [allStadiums, visitedIds]);
+  const visitedByCountry = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const stadium of visitedStadiums) {
+      const country = stadium.country || 'Unknown';
+      counts.set(country, (counts.get(country) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([country, count]) => ({ country, count }))
+      .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
+  }, [visitedStadiums]);
+  const countryCount = visitedByCountry.length;
   const maxBounds: LatLngBoundsExpression = [
     [-90, -180],
     [90, 180]
@@ -426,9 +444,13 @@ function App() {
 
       <VisitedListModal
         isOpen={isVisitedListOpen}
-        onClose={() => setIsVisitedListOpen(false)}
+        onClose={() => {
+          setIsVisitedListOpen(false);
+          setVisitedFocusCountry(null);
+        }}
         stadiums={visitedStadiums}
         onSelect={handleStadiumSelect}
+        focusCountry={visitedFocusCountry}
       />
 
       {/* Map Container - ABSOLUTE POSITIONING TO FIX LAYOUT BUGS */}
@@ -517,21 +539,55 @@ function App() {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsVisitedListOpen(true)}
-            className="flex items-center justify-between w-full bg-slate-800/50 hover:bg-slate-800 rounded-xl p-4 mb-4 border border-slate-800 hover:border-emerald-500/40 transition-colors text-left"
-            title="Open visited stadiums"
-          >
-             <div className="flex items-center gap-3">
-                <ProfileAvatar key={account?.picture ?? 'none'} picture={account?.picture} />
-                <div className="flex flex-col">
-                  <span className="text-xs text-slate-400 font-medium uppercase tracking-wide">Visited</span>
-                  <span className="text-white font-bold">{visitedCount} <span className="text-slate-600 text-xs font-normal">Stadiums</span></span>
+          <div className="mb-4 rounded-xl border border-slate-800 bg-slate-800/50 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => openVisitedList()}
+              className="flex items-center justify-between w-full p-4 hover:bg-slate-800 transition-colors text-left"
+              title="Open visited stadiums"
+            >
+               <div className="flex items-center gap-3 min-w-0">
+                  <ProfileAvatar key={account?.picture ?? 'none'} picture={account?.picture} />
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-xs text-slate-400 font-medium uppercase tracking-wide">Visited</span>
+                    <span className="text-white font-bold">
+                      {visitedCount}{' '}
+                      <span className="text-slate-600 text-xs font-normal">Stadiums</span>
+                      {countryCount > 0 && (
+                        <span className="text-slate-500 text-xs font-normal">
+                          {' '}· {countryCount} {countryCount === 1 ? 'country' : 'countries'}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+               </div>
+               <CheckCircle className="w-4 h-4 text-emerald-500/70 shrink-0" />
+            </button>
+
+            {visitedByCountry.length > 0 && (
+              <div className="w-full px-4 pb-3 border-t border-slate-800/80">
+                <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-2 pt-2.5">
+                  <Globe2 className="w-3 h-3 text-emerald-500/80" />
+                  By country
                 </div>
-             </div>
-             <CheckCircle className="w-4 h-4 text-emerald-500/70" />
-          </button>
+                <div className="flex flex-wrap gap-1.5">
+                  {visitedByCountry.map(({ country, count }) => (
+                    <button
+                      key={country}
+                      type="button"
+                      onClick={() => openVisitedList(country)}
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-950/60 border border-slate-700/80 text-[11px] hover:border-emerald-500/40 transition-colors"
+                      title={`Open ${country}`}
+                    >
+                      <CountryFlag country={country} className="w-3.5 h-2.5" />
+                      <span className="text-slate-300 truncate max-w-[7.5rem]">{country}</span>
+                      <span className="text-emerald-400 font-bold">{count}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
           <form onSubmit={handleSearchSubmit} className="relative">
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
