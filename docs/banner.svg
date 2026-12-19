@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="Stadiumap: your football stadiums passport">
+<defs>
+  <radialGradient id="bg" cx="25%" cy="0%" r="120%"><stop offset="0" stop-color="#1e293b"/><stop offset="0.6" stop-color="#0f172a"/><stop offset="1" stop-color="#020617"/></radialGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#22d3ee" stop-opacity="0.35"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+  <linearGradient id="pin" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="0.55" stop-color="#22d3ee"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
+  <linearGradient id="title" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+  <radialGradient id="ball" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2e8f0"/></radialGradient>
+  <clipPath id="ballclip"><circle cx="30" cy="30" r="17.5"/></clipPath>
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(148,163,184,0.06)"/></pattern>
+</defs>
+<rect width="1280" height="420" rx="24" fill="url(#bg)"/>
+<rect width="1280" height="420" rx="24" fill="url(#grid)"/>
+<rect x="0.5" y="0.5" width="1279" height="419" rx="24" fill="none" stroke="rgba(148,163,184,0.25)"/>
+<circle cx="168" cy="190" r="150" fill="url(#glow)"/>
+<g transform="translate(96 92) scale(2.4)">
+  <path d="M30 0C13.4 0 0 13.4 0 30c0 14 9.5 25 17.5 38.5C23 78 27.5 88 30 100c2.5-12 7-22 12.5-31.5C50.5 55 60 44 60 30 60 13.4 46.6 0 30 0Z" fill="url(#pin)"/>
+  <circle cx="30" cy="30" r="22.5" fill="#0f172a"/>
+  <circle cx="30" cy="30" r="17.5" fill="url(#ball)"/>
+  <g clip-path="url(#ballclip)" fill="#0f172a"><polygon points="30.00,25.10 35.14,28.83 33.17,34.87 26.83,34.87 24.86,28.83"/><polygon points="30.78,21.13 25.81,16.81 28.38,10.76 34.94,11.33 36.42,17.74"/><polygon points="38.67,28.00 41.24,21.94 47.80,22.51 49.28,28.93 43.64,32.32"/><polygon points="34.58,37.63 41.14,38.20 42.62,44.62 36.98,48.01 32.01,43.69"/><polygon points="24.16,36.72 25.64,43.13 20.00,46.52 15.03,42.20 17.60,36.14"/><polygon points="21.81,26.52 16.16,29.91 11.20,25.59 13.77,19.53 20.33,20.11"/></g>
+</g>
+<text x="378" y="160" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" letter-spacing="3" fill="#34d399">FOOTBALL STADIUMS PASSPORT</text>
+<text x="374" y="232" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="78" font-weight="800" fill="url(#title)">Stadiumap</text>
+<text x="380" y="270" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" fill="#94a3b8">Explore every football stadium on Earth and collect the ones you've been to.</text>
+
+<rect x="380" y="292" width="176" height="34" rx="17" fill="rgba(15,23,42,0.7)" stroke="rgba(52,211,153,0.45)"/><text x="468" y="314" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#cbd5e1">Interactive world map</text><rect x="565" y="292" width="169" height="34" rx="17" fill="rgba(15,23,42,0.7)" stroke="rgba(52,211,153,0.45)"/><text x="650" y="314" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#cbd5e1">AI stadium discovery</text><rect x="743" y="292" width="133" height="34" rx="17" fill="rgba(15,23,42,0.7)" stroke="rgba(52,211,153,0.45)"/><text x="810" y="314" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#cbd5e1">Gemini insights</text><rect x="885" y="292" width="140" height="34" rx="17" fill="rgba(15,23,42,0.7)" stroke="rgba(52,211,153,0.45)"/><text x="956" y="314" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#cbd5e1">Visited passport</text><rect x="1035" y="292" width="162" height="34" rx="17" fill="rgba(15,23,42,0.7)" stroke="rgba(52,211,153,0.45)"/><text x="1116" y="314" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#cbd5e1">Google sign-in sync</text>
+</svg>
