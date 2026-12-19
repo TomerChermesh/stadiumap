@@ -144,3 +144,7 @@ Map tiles © [Esri](https://www.esri.com) and its partners and © OpenStreetMap 
 ---
 
 <p align="center"><sub>Built by <a href="https://tomerchermesh.com">Tomer Chermesh</a> · <a href="https://buymeacoffee.com/tomerchermesh">Buy me a coffee</a></sub></p>
+
+## License
+
+Copyright © 2026 Tomer Chermesh. All rights reserved. The code is published so you can read it and see how the project is built. It may not be copied, reused or deployed without permission. See [LICENSE](LICENSE).
