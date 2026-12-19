@@ -1,20 +1,146 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+<p align="center">
+  <a href="https://stadiumap.tomerchermesh.com"><img src="docs/banner.svg" alt="Stadiumap: your football stadiums passport" width="100%"></a>
+</p>
 
-# Run and deploy your AI Studio app
+<p align="center">
+  <a href="https://stadiumap.tomerchermesh.com"><img src="https://img.shields.io/badge/live-stadiumap.tomerchermesh.com-22d3ee?style=flat-square&labelColor=0f172a" alt="Live site"></a>
+  <img src="https://img.shields.io/badge/React_18-TypeScript-34d399?style=flat-square&labelColor=0f172a" alt="React 18 and TypeScript">
+  <img src="https://img.shields.io/badge/Gemini-AI_insights-a78bfa?style=flat-square&labelColor=0f172a" alt="Gemini">
+  <img src="https://img.shields.io/badge/Cloudflare-Pages-3b82f6?style=flat-square&labelColor=0f172a" alt="Cloudflare Pages">
+</p>
 
-This contains everything you need to run your app locally.
+**Stadiumap** is a football stadiums passport. Explore stadiums on a dark world map, open any one for photos, facts and AI-written history, and mark the ones you've visited. Your collection is grouped by country, like stamps in a passport, and syncs across devices when you sign in with Google.
 
-View your app in AI Studio: https://ai.studio/apps/drive/1fariw5f0PS69H_MbLjj0q6LF_5GkBzOM
+**[→ Open Stadiumap](https://stadiumap.tomerchermesh.com)**
 
-## Run Locally
+## Screenshots
 
-**Prerequisites:**  Node.js
+<p align="center">
+  <img src="docs/screenshots/map-overview.jpg" alt="World map with featured stadiums. Visited ones are green, and the sidebar counts visits by country." width="100%">
+  <br><sub><b>The world map.</b> Visited stadiums turn green, and the sidebar counts your visits by country.</sub>
+</p>
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/stadium-details.jpg" alt="Camp Nou details panel with photo, capacity, home team, Gemini insights and a fun fact"></td>
+    <td width="50%"><img src="docs/screenshots/visited-passport.jpg" alt="Visited stadiums list grouped by country with flags"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Stadium details.</b> A photo, location, capacity and home teams, plus a short history and a "Did you know?" fact from Gemini.</sub></td>
+    <td><sub><b>Your passport.</b> Every stadium you've visited, grouped by country with flags. Click one to fly to it on the map.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/ai-scan.jpg" alt="Zoomed-in map of northern England with many stadiums discovered by the AI scan"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><sub><b>AI discovery.</b> Zoom into any region and Stadiumap scans it for stadiums, adding them to the map as it finds them.</sub></td>
+  </tr>
+</table>
 
-1. Install dependencies:
-   `npm install`
-2. Set the `API_KEY` in [.env.](.env) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Features
+
+- **🗺️ Interactive world map:** Leaflet on Esri's dark basemap. When zoomed out you see the world's iconic stadiums, and zooming in reveals everything else.
+- **🔎 AI stadium discovery:** once you zoom in far enough (level 6 and up), the visible area is sent to Gemini, which returns the stadiums inside it. Requests are debounced, cached per area, and deduplicated by distance, so the same ground never appears twice.
+- **💬 Search:** filters by stadium, city or home team. If a stadium isn't on the map yet, Gemini looks it up and adds it.
+- **📸 Stadium cards:** a photo from Wikipedia (with a satellite view as a fallback), location, capacity and home teams.
+- **✨ Gemini insights:** a short, atmospheric history of every stadium plus a "Did you know?" fact.
+- **🛂 Visited passport:** mark stadiums as visited and see your collection by country, with flags and counts.
+- **👤 Profiles and sync:** start without an account using local profiles saved in the browser. Sign in with Google to sync visits to the cloud. On first sign-in, your local visits are merged in.
+- **📱 Responsive:** a sidebar on desktop and a compact layout on mobile.
+
+## How it works
+
+```text
+React app (Vite)                       /api/* (one router, two runtimes)
+├─ Leaflet map + UI         ──fetch──▶ server/router.ts
+├─ localStorage profiles                ├─ POST /api/gemini          → Gemini (scan, search, insights)
+└─ Google Identity Services             ├─ POST /api/stadium-image   → Wikipedia, satellite fallback
+                                        ├─ POST /api/reverse-geocode → OpenStreetMap Nominatim
+                                        ├─ POST /api/auth/google     → verify Google token, set cookie
+                                        ├─ GET  /api/me · PUT /api/visits → Neon Postgres
+                                        └─ GET  /api/config · POST /api/auth/logout
+```
+
+- The **API lives in `server/`** and runs unchanged in two places: in **Cloudflare Pages Functions** in production (`functions/api/[[path]].ts`), and as **Vite middleware** during `npm run dev`. There's no separate backend to run locally.
+- **The Gemini key never reaches the browser.** All AI calls go through `/api/gemini`, which uses structured JSON schemas and caps the length of its input.
+- **Sessions** are HMAC-signed, `HttpOnly`, `Secure`, `SameSite=Lax` cookies. Every write requires a JSON body, which blocks cross-site form posts, and a strict Content-Security-Policy is set in `public/_headers`.
+
+## Tech stack
+
+| Layer | Tools |
+| :- | :- |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, Leaflet + react-leaflet, lucide-react |
+| AI | Google Gemini via `@google/genai` (server-side only) |
+| Backend | Cloudflare Pages Functions, Web Crypto sessions, `jose` for Google ID-token verification |
+| Data | Neon serverless Postgres for accounts; `localStorage` for local profiles |
+| Map and media | Esri basemaps, Wikipedia REST API, OpenStreetMap Nominatim |
+
+## Run locally
+
+**Prerequisites:** Node.js 20+
+
+```bash
+git clone https://github.com/TomerChermesh/stadiumap.git
+cd stadiumap
+npm install
+# create a .env file with the variables below
+npm run dev
+```
+
+| Variable | Needed for | Notes |
+| :- | :- | :- |
+| `API_KEY` | AI discovery, search and insights | A Gemini API key |
+| `GOOGLE_CLIENT_ID` | Google sign-in | An OAuth 2.0 web client ID |
+| `DATABASE_URL` | Cloud sync | A Neon Postgres connection string |
+| `SESSION_SECRET` | Cloud sync | A long random string used to sign session cookies |
+
+Only `API_KEY` is needed to explore the map. Without the other three, the app runs with local profiles only and hides Google sign-in.
+
+<details>
+<summary><b>Database table</b></summary>
+
+The API reads and writes a single `users` table:
+
+```sql
+CREATE TABLE users (
+  google_sub  text PRIMARY KEY,
+  email       text,
+  name        text,
+  picture     text,
+  visited     jsonb NOT NULL DEFAULT '[]'::jsonb,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+```
+
+</details>
+
+## Deploy
+
+Stadiumap is deployed on **Cloudflare Pages**:
+
+- **Build command:** `npm run build`
+- **Output directory:** `dist`
+- **Functions:** picked up automatically from `functions/`
+- **Environment variables:** set the four variables above in the Pages project settings
+
+## Project structure
+
+```text
+App.tsx                 Main app: map, sidebar, search, stadium panel
+components/             UI pieces: auth modal, visited list, logo, flags, map controller
+services/               Client-side calls to /api plus helpers (images, geocoding, flags)
+server/                 The API: router, Gemini, accounts, sessions, images, geocoding
+functions/api/          Cloudflare Pages Functions entry, which forwards to server/router.ts
+shared/                 Code used by both client and server (stadium catalog, visit upgrades)
+constants.ts            The featured stadiums shown at world zoom
+scripts/                One-off maintenance scripts
+```
+
+## Credits
+
+Map tiles © [Esri](https://www.esri.com) and its partners and © OpenStreetMap contributors · Stadium photos from [Wikipedia](https://www.wikipedia.org) · Geocoding by [Nominatim](https://nominatim.org) · AI by [Google Gemini](https://ai.google.dev)
+
+---
+
+<p align="center"><sub>Built by <a href="https://tomerchermesh.com">Tomer Chermesh</a> · <a href="https://buymeacoffee.com/tomerchermesh">Buy me a coffee</a></sub></p>
