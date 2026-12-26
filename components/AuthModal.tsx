@@ -45,16 +45,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
   };
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/70 p-4 animate-in fade-in duration-200">
       <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-10 duration-300">
         <div className="relative p-6 border-b border-slate-800">
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <UserCircle className="w-5 h-5 text-emerald-400" />
-            Choose Profile
+            Choose a profile
           </h2>
           <button 
             onClick={onClose}
             className="absolute top-6 right-6 text-slate-400 hover:text-white transition-colors"
+            aria-label="Close"
           >
             <X className="w-5 h-5" />
           </button>
@@ -71,7 +72,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
             <div className="space-y-3">
               <GoogleSignInButton clientId={googleClientId} onCredential={onGoogleCredential} />
               <p className="text-xs text-slate-400 text-center">Sign in with Google to keep your visits on every device.</p>
-              <div className="flex items-center gap-3 text-[10px] text-slate-500 uppercase tracking-wider">
+              <div className="flex items-center gap-3 text-xs text-slate-500">
                 <div className="flex-1 h-px bg-slate-800" />
                 or use a profile in this browser
                 <div className="flex-1 h-px bg-slate-800" />
@@ -81,7 +82,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
 
           {existingProfiles.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Saved profiles</p>
+              <p className="text-sm font-semibold text-slate-300">Saved profiles</p>
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {existingProfiles.map((profile) => (
                   <button
@@ -100,8 +101,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Profile name</label>
+                <label htmlFor="profile-name" className="text-sm font-semibold text-slate-300">Profile name</label>
                 <input 
+                id="profile-name"
                 type="text" 
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -112,9 +114,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
 
             <button 
                 type="submit"
-                className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl transition-all mt-4 shadow-lg shadow-emerald-500/20 active:scale-[0.98]"
+                className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-3 rounded-xl transition-colors mt-4"
             >
-                Continue
+                Open profile
             </button>
           </form>
 

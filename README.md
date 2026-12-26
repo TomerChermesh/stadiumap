@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Cloudflare-Pages-3b82f6?style=flat-square&labelColor=0f172a" alt="Cloudflare Pages">
 </p>
 
-**Stadiumap** is a football stadiums passport. Explore stadiums on a dark world map, open any one for photos, facts and AI-written history, and mark the ones you've visited. Your collection is grouped by country, like stamps in a passport, and syncs across devices when you sign in with Google.
+**Stadiumap** is a football stadiums passport. Explore stadiums on a dark world map, tap a pin to see which ground it is, dive in for photos, facts and AI-written history, and mark the ones you've visited. Every visit becomes a stamp in a real-looking passport, sorted by continent and country, and your collection and syncs across devices when you sign in with Google.
 
 **[→ Open Stadiumap](https://stadiumap.tomerchermesh.com)**
 
@@ -27,7 +27,7 @@
   </tr>
   <tr>
     <td><sub><b>Stadium details.</b> A photo, location, capacity and home teams, plus a short history and a "Did you know?" fact from Gemini.</sub></td>
-    <td><sub><b>Your passport.</b> Every stadium you've visited, grouped by country with flags. Click one to fly to it on the map.</sub></td>
+    <td><sub><b>Your passport.</b> Every stadium you've visited as a stamp, page by page per country, sorted by continent. Tap a stamp to fly to it on the map.</sub></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/screenshots/ai-scan.jpg" alt="Zoomed-in map of northern England with many stadiums discovered by the AI scan"></td>
@@ -44,7 +44,8 @@
 - **💬 Search:** filters by stadium, city or home team. If a stadium isn't on the map yet, Gemini looks it up and adds it.
 - **📸 Stadium cards:** a photo from Wikipedia (with a satellite view as a fallback), location, capacity and home teams.
 - **✨ Gemini insights:** a short, atmospheric history of every stadium plus a "Did you know?" fact.
-- **🛂 Visited passport:** mark stadiums as visited and see your collection by country, with flags and counts.
+- **📍 Tap, then dive in:** the first tap on a pin shows the stadium's name and city; a second tap (or **Dive in**) flies to it and opens the full card.
+- **🛂 Stadium passport:** every visited stadium is an ink stamp in a passport booklet, with a data page and one page per country. Jump between continents and countries from the bar above it, and tap a stamp to fly to that stadium.
 - **👤 Profiles and sync:** start without an account using local profiles saved in the browser. Sign in with Google to sync visits to the cloud. On first sign-in, your local visits are merged in.
 - **📱 Responsive:** a sidebar on desktop and a compact layout on mobile.
 

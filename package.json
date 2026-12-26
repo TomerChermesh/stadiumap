@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/barlow": "^6.0.0",
+    "@fontsource/ibm-plex-mono": "^6.0.0",
     "@google/genai": "^1.30.0",
     "@neondatabase/serverless": "^1.2.2",
     "jose": "^6.3.1",
