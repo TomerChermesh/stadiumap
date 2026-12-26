@@ -729,7 +729,7 @@ function App() {
                 </h1>
                 <span className="text-xs text-slate-400 truncate block">
                   {visitedCount} visited
-                  {countryCount > 0 ? ` · ${countryCount} countries` : ''}
+                  {countryCount > 0 ? ` · ${countryCount} ${countryCount === 1 ? 'country' : 'countries'}` : ''}
                 </span>
               </div>
               {account || currentUser ? (

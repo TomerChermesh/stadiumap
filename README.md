@@ -16,21 +16,21 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/map-overview.jpg" alt="World map with featured stadiums. Visited ones are green, and the sidebar counts visits by country." width="100%">
-  <br><sub><b>The world map.</b> Visited stadiums turn green, and the sidebar counts your visits by country.</sub>
+  <img src="docs/screenshots/map-overview.jpg" alt="World map with featured stadiums. Visited ones are green, and a tapped pin shows the Maracanã with a Dive in button." width="100%">
+  <br><sub><b>The world map.</b> Visited stadiums turn green. Tap a pin to see which ground it is, then dive in for the full card.</sub>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/stadium-details.jpg" alt="Camp Nou details panel with photo, capacity, home team, Gemini insights and a fun fact"></td>
-    <td width="50%"><img src="docs/screenshots/visited-passport.jpg" alt="Visited stadiums list grouped by country with flags"></td>
+    <td width="50%"><img src="docs/screenshots/stadium-details.jpg" alt="Old Trafford details panel with photo, capacity, home team, a short history by Gemini and a fun fact"></td>
+    <td width="50%"><img src="docs/screenshots/visited-passport.jpg" alt="Passport spread: the data page on the left and an England page with three stadium stamps on the right"></td>
   </tr>
   <tr>
     <td><sub><b>Stadium details.</b> A photo, location, capacity and home teams, plus a short history and a "Did you know?" fact from Gemini.</sub></td>
     <td><sub><b>Your passport.</b> Every stadium you've visited as a stamp, page by page per country, sorted by continent. Tap a stamp to fly to it on the map.</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/screenshots/ai-scan.jpg" alt="Zoomed-in map of northern England with many stadiums discovered by the AI scan"></td>
+    <td colspan="2"><img src="docs/screenshots/ai-scan.jpg" alt="Zoomed-in map of northern England with stadiums discovered by the AI scan"></td>
   </tr>
   <tr>
     <td colspan="2"><sub><b>AI discovery.</b> Zoom into any region and Stadiumap scans it for stadiums, adding them to the map as it finds them.</sub></td>
