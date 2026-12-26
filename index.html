@@ -72,6 +72,10 @@
       .animate-spin-slow {
         animation: spin-slow 3s linear infinite;
       }
+      /* Pins are keyboard-focusable; keep the ring for keyboard users only */
+      .leaflet-marker-icon:focus:not(:focus-visible) {
+        outline: none;
+      }
       .no-scrollbar {
         scrollbar-width: none;
       }
