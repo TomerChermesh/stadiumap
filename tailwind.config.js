@@ -2,7 +2,12 @@
 export default {
   content: ['./index.html', './*.{ts,tsx}', './components/**/*.{ts,tsx}', './services/**/*.ts'],
   theme: {
-    extend: {},
+    extend: {
+      fontFamily: {
+        // Self-hosted (CSP allows fonts from 'self' only); used for passport data and stamps
+        passport: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+      },
+    },
   },
   plugins: [],
 };

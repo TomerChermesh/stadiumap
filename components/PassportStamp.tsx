@@ -68,7 +68,7 @@ export const PassportStamp: React.FC<PassportStampProps> = ({ stadium, order, on
   const code = countryShortCode(stadium.country);
 
   const text = (props: React.SVGProps<SVGTextElement>, content: React.ReactNode) => (
-    <text fill="currentColor" stroke="none" textAnchor="middle" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" {...props}>
+    <text fill="currentColor" stroke="none" textAnchor="middle" fontFamily="'IBM Plex Mono', ui-monospace, monospace" {...props}>
       {content}
     </text>
   );

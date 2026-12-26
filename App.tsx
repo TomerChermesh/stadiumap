@@ -679,16 +679,16 @@ function App() {
                   </div>
 
                   {visitedIdSet.has(stadium.id) && (
-                    <div className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold uppercase tracking-wide text-emerald-400">
-                      <CheckCircle className="w-3 h-3" />
-                      Stamped
+                    <div className="mt-2 flex items-center gap-1.5 text-xs text-emerald-400">
+                      <CheckCircle className="w-3.5 h-3.5" />
+                      In your passport
                     </div>
                   )}
 
                   <button
                     type="button"
                     onClick={() => handleStadiumSelect(stadium)}
-                    className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 text-xs font-bold uppercase tracking-wide hover:brightness-110 transition"
+                    className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-semibold transition-colors"
                   >
                     <ZoomIn className="w-4 h-4" />
                     Dive in
@@ -812,7 +812,7 @@ function App() {
                 <button
                   type="button"
                   onClick={() => setIsPassportOpen(true)}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-500 text-slate-950 text-xs font-bold shadow-lg shadow-emerald-950/40 hover:brightness-110 transition"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-semibold transition-colors"
                   title="Open your stadium passport"
                 >
                   <PassportIcon className="w-4 h-4" />

@@ -182,7 +182,10 @@ export const PassportView: React.FC<PassportViewProps> = ({
   if (!isOpen) return null;
 
   const mrz = mrzLines(holderName, stadiums.length, countryCount, passportNumber(holderName));
-  const issued = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+  const topCountry = continents
+    .flatMap((c) => c.countries)
+    .filter((g) => g.country !== 'Unknown')
+    .sort((x, y) => y.stadiums.length - x.stadiums.length)[0]?.country;
 
   const pageWidth = isWide
     ? 'min(calc((100vw - 9rem) / 2), calc((100dvh - 15rem) / 1.42), 25rem)'
@@ -192,7 +195,7 @@ export const PassportView: React.FC<PassportViewProps> = ({
     const index = view * perView + slot;
     const side = isWide ? (slot === 0 ? 'left' : 'right') : 'single';
     const pageNo = (
-      <div className="absolute bottom-2 inset-x-0 text-center text-[9px] font-mono tracking-[0.3em] text-[#8a7f66]">
+      <div className="absolute bottom-2 inset-x-0 text-center font-passport text-[10px] text-[#8a7f66]">
         {index + 1}
       </div>
     );
@@ -202,12 +205,7 @@ export const PassportView: React.FC<PassportViewProps> = ({
       body = (
         <div className="relative h-full flex flex-col px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
           <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="text-[9px] font-bold uppercase tracking-[0.25em] text-[#7a6f55]">
-                Stadiumap · Passport
-              </div>
-              <div className="text-[9px] uppercase tracking-[0.25em] text-[#a39778]">Passeport · Pasaporte</div>
-            </div>
+            <div className="font-passport text-[13px] font-semibold text-[#3d3624]">Stadiumap passport</div>
             <PassportIcon className="w-5 h-5 text-[#7a6f55]" />
           </div>
 
@@ -225,27 +223,29 @@ export const PassportView: React.FC<PassportViewProps> = ({
                 <User className="w-1/2 h-1/2 text-[#a39778]" strokeWidth={1.5} />
               )}
             </div>
-            <dl className="min-w-0 flex-1 grid grid-cols-2 gap-x-2 gap-y-2 content-start text-[#2b2618]">
+            <dl className="min-w-0 flex-1 grid grid-cols-2 gap-x-2 gap-y-2.5 content-start text-[#2b2618] font-passport">
               <div className="col-span-2 min-w-0">
-                <dt className="text-[8px] uppercase tracking-[0.2em] text-[#8a7f66]">Holder</dt>
-                <dd className="text-sm font-bold truncate font-mono">{holderName}</dd>
+                <dt className="text-[10px] text-[#8a7f66]">Holder</dt>
+                <dd className="text-sm font-bold truncate">{holderName}</dd>
               </div>
               <div>
-                <dt className="text-[8px] uppercase tracking-[0.2em] text-[#8a7f66]">Stadiums</dt>
-                <dd className="text-lg font-black leading-none font-mono">{stadiums.length}</dd>
+                <dt className="text-[10px] text-[#8a7f66]">Stadiums</dt>
+                <dd className="text-lg font-bold leading-none">{stadiums.length}</dd>
               </div>
               <div>
-                <dt className="text-[8px] uppercase tracking-[0.2em] text-[#8a7f66]">Countries</dt>
-                <dd className="text-lg font-black leading-none font-mono">{countryCount}</dd>
+                <dt className="text-[10px] text-[#8a7f66]">Countries</dt>
+                <dd className="text-lg font-bold leading-none">{countryCount}</dd>
               </div>
               <div>
-                <dt className="text-[8px] uppercase tracking-[0.2em] text-[#8a7f66]">Continents</dt>
-                <dd className="text-lg font-black leading-none font-mono">{realContinents}</dd>
+                <dt className="text-[10px] text-[#8a7f66]">Continents</dt>
+                <dd className="text-lg font-bold leading-none">{realContinents}</dd>
               </div>
-              <div>
-                <dt className="text-[8px] uppercase tracking-[0.2em] text-[#8a7f66]">Issued</dt>
-                <dd className="text-[10px] font-bold font-mono leading-tight pt-1">{issued}</dd>
-              </div>
+              {topCountry && (
+                <div className="min-w-0">
+                  <dt className="text-[10px] text-[#8a7f66]">Most visited</dt>
+                  <dd className="text-[11px] font-semibold leading-tight pt-1 truncate">{topCountry}</dd>
+                </div>
+              )}
             </dl>
           </div>
 
@@ -258,7 +258,7 @@ export const PassportView: React.FC<PassportViewProps> = ({
                   onClick={() => firstPageWhere((p) => p.kind === 'country' && p.continent === c.continent)}
                   className="w-full flex items-center gap-2 text-left group/row"
                 >
-                  <span className="text-[9px] uppercase tracking-[0.2em] text-[#7a6f55] w-24 shrink-0 truncate group-hover/row:text-[#2b2618]">
+                  <span className="font-passport text-[11px] text-[#7a6f55] w-28 shrink-0 truncate group-hover/row:text-[#2b2618]">
                     {c.continent}
                   </span>
                   <span className="flex-1 h-1.5 rounded-full bg-[#e5dcc6] overflow-hidden">
@@ -267,13 +267,13 @@ export const PassportView: React.FC<PassportViewProps> = ({
                       style={{ width: `${Math.max(8, (c.total / stadiums.length) * 100)}%` }}
                     />
                   </span>
-                  <span className="text-[10px] font-mono font-bold text-[#2b2618] w-5 text-right">{c.total}</span>
+                  <span className="font-passport text-[11px] font-bold text-[#2b2618] w-5 text-right">{c.total}</span>
                 </button>
               ))}
             </div>
           )}
 
-          <div className="mt-auto pt-3 font-mono text-[#3d3624] leading-[1.35] tracking-[0.06em] overflow-hidden whitespace-nowrap select-all"
+          <div className="mt-auto pt-3 font-passport text-[#3d3624] leading-[1.35] tracking-[0.06em] overflow-hidden whitespace-nowrap select-all"
             style={{ fontSize: `calc(${pageWidth} / 44 * 1.26)` }}
             aria-label="Machine readable zone"
           >
@@ -286,10 +286,10 @@ export const PassportView: React.FC<PassportViewProps> = ({
       body = (
         <div className="h-full flex flex-col items-center justify-center text-center px-8 text-[#a39778]">
           <PassportIcon className="w-10 h-10 mb-3 opacity-40" />
-          <div className="text-[10px] uppercase tracking-[0.3em]">
-            {stadiums.length === 0 ? 'No stamps yet' : 'Visas'}
+          <div className="font-passport text-xs font-semibold text-[#8a7f66]">
+            {stadiums.length === 0 ? 'No stamps yet' : 'Empty page'}
           </div>
-          <div className="mt-1 text-[11px] leading-snug">
+          <div className="mt-1 text-xs leading-snug">
             {stadiums.length === 0
               ? 'Mark a stadium as visited to get your first stamp.'
               : 'Room for your next stadium.'}
@@ -302,18 +302,13 @@ export const PassportView: React.FC<PassportViewProps> = ({
           <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#cfc3a5] pb-2">
             <div className="flex items-center gap-2 min-w-0">
               <CountryFlag country={page.country} className="w-6 h-4 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-[8px] uppercase tracking-[0.25em] text-[#8a7f66]">{page.continent}</div>
-                <div className="text-sm font-black uppercase tracking-wide text-[#2b2618] truncate leading-tight">
-                  {page.country}
-                </div>
+              <div className="min-w-0 font-passport text-base font-bold text-[#2b2618] truncate leading-tight">
+                {page.country}
               </div>
             </div>
-            <div className="text-right shrink-0">
-              <div className="text-base font-black font-mono text-[#2b2618] leading-none">{page.total}</div>
-              <div className="text-[8px] uppercase tracking-[0.2em] text-[#8a7f66]">
-                {page.parts > 1 ? `${page.part + 1}/${page.parts}` : page.total === 1 ? 'stamp' : 'stamps'}
-              </div>
+            <div className="shrink-0 font-passport text-[11px] text-[#8a7f66]">
+              {page.total} {page.total === 1 ? 'stamp' : 'stamps'}
+              {page.parts > 1 && ` · ${page.part + 1}/${page.parts}`}
             </div>
           </div>
           <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-3 gap-1 pt-2">
