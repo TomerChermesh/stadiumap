@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMapEvents, useMap } from 'react-leaflet';
 import { Icon, LatLngBoundsExpression } from 'leaflet';
-import { MapPin, Users, Info, CheckCircle, X, Loader2, Search, Radar, LogIn, LogOut, Coffee, ZoomIn } from 'lucide-react';
+import { MapPin, Users, CheckCircle, X, Loader2, Search, LogIn, LogOut, Coffee, ZoomIn } from 'lucide-react';
 import { INITIAL_STADIUMS } from './constants';
 import { Stadium, AIInsight } from './types';
 import { MapController } from './components/MapController';
@@ -659,7 +659,7 @@ function App() {
                         {stadium.commonName || stadium.name}
                       </div>
                       {stadium.commonName && (
-                        <div className="text-[11px] text-slate-400 truncate">{stadium.name}</div>
+                        <div className="text-xs text-slate-400 truncate">{stadium.name}</div>
                       )}
                       {place && (
                         <div className="flex items-center gap-1 mt-1 text-xs text-slate-300">
@@ -693,7 +693,7 @@ function App() {
                     <ZoomIn className="w-4 h-4" />
                     Dive in
                   </button>
-                  <div className="mt-1.5 text-[10px] text-slate-500 text-center">or tap the pin again</div>
+                  <div className="mt-1.5 text-xs text-slate-500 text-center">or tap the pin again</div>
                 </div>
               </Popup>
             );
@@ -711,7 +711,7 @@ function App() {
         {/* Header — collapses to a slim profile bar while a stadium is open; expands again on close (X) */}
         <div
           ref={headerRef}
-          className={`bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl shadow-2xl shadow-cyan-950/20 pointer-events-auto ring-1 ring-inset ring-white/[0.03] shrink-0 transition-all duration-300 ${
+          className={`bg-slate-900 border border-slate-700/80 rounded-2xl shadow-xl shadow-black/40 pointer-events-auto shrink-0 transition-all duration-300 ${
             selectedStadium ? 'p-2' : 'p-3 md:p-5'
           }`}
         >
@@ -727,7 +727,7 @@ function App() {
                 <h1 className="text-sm font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400 truncate leading-tight">
                   Stadiumap
                 </h1>
-                <span className="text-[10px] text-slate-400 truncate block">
+                <span className="text-xs text-slate-400 truncate block">
                   {visitedCount} visited
                   {countryCount > 0 ? ` · ${countryCount} countries` : ''}
                 </span>
@@ -740,7 +740,7 @@ function App() {
                     className="w-6 h-6"
                     iconClassName="w-3 h-3"
                   />
-                  <span className="text-[10px] font-semibold text-white max-w-[5.5rem] truncate">
+                  <span className="text-xs font-semibold text-white max-w-[5.5rem] truncate">
                     {account?.name ?? currentUser}
                   </span>
                 </span>
@@ -759,8 +759,8 @@ function App() {
                     <h1 className="text-lg md:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400 leading-tight">
                       Stadiumap
                     </h1>
-                    <p className="hidden md:block text-[10px] text-slate-400 uppercase tracking-wider font-bold">
-                      Football stadiums visited
+                    <p className="hidden md:block text-sm text-slate-400">
+                      Football grounds you've visited
                     </p>
                   </div>
                 </div>
@@ -772,7 +772,7 @@ function App() {
                     title="Switch profile"
                   >
                     <div className="flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-1 md:py-1.5 bg-slate-800 rounded-full border border-slate-700 group-hover:border-red-500/50 transition-colors">
-                      <span className="text-[11px] md:text-xs font-semibold text-white max-w-[6rem] md:max-w-none truncate">
+                      <span className="text-xs md:text-sm font-semibold text-white max-w-[6rem] md:max-w-none truncate">
                         {account?.name ?? currentUser}
                       </span>
                       <LogOut className="w-3 h-3 text-slate-400 group-hover:text-red-400" />
@@ -803,7 +803,7 @@ function App() {
                       {visitedCount === 1 ? 'stadium' : 'stadiums'}
                     </span>
                   </span>
-                  <span className="text-[11px] md:text-xs text-slate-500 truncate">
+                  <span className="text-xs md:text-sm text-slate-500 truncate">
                     {countryCount > 0
                       ? `in ${countryCount} ${countryCount === 1 ? 'country' : 'countries'}`
                       : 'No visits yet'}
@@ -824,7 +824,7 @@ function App() {
                 <Search className="absolute left-2.5 md:left-3 top-2 md:top-2.5 w-3.5 h-3.5 md:w-4 md:h-4 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Search stadium..."
+                  placeholder="Search a stadium, city or club"
                   value={searchTerm}
                   onChange={(e) => {
                     setSearchTerm(e.target.value);
@@ -845,8 +845,8 @@ function App() {
                 </div>
               )}
               {searchTerm && filteredStadiums.length === 0 && !isSearchingAI && !searchError && (
-                <div className="mt-1.5 md:mt-2 text-[10px] text-slate-500 text-center">
-                  Press Enter to search globally with AI
+                <div className="mt-1.5 md:mt-2 text-xs text-slate-500 text-center">
+                  Not on the map yet. Press Enter to look it up.
                 </div>
               )}
 
@@ -855,7 +855,7 @@ function App() {
                   href="https://buymeacoffee.com/tomerchermesh"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-1.5 text-[10px] md:text-[11px] font-medium text-slate-400 hover:text-emerald-400 transition-colors"
+                  className="group inline-flex items-center gap-1.5 text-xs md:text-sm font-medium text-slate-400 hover:text-emerald-400 transition-colors"
                   title="Support Stadiumap"
                 >
                   <Coffee className="w-3 h-3 md:w-3.5 md:h-3.5 shrink-0 text-emerald-500/70 group-hover:text-emerald-400 transition-colors" />
@@ -868,18 +868,15 @@ function App() {
 
         {/* Scanning Indicator — keep out of the way while reading a stadium card */}
         {isScanning && !selectedStadium && (
-           <div className="bg-blue-900/90 backdrop-blur border border-blue-500/50 p-3 rounded-xl shadow-lg flex items-center gap-3 animate-in slide-in-from-left-5 fade-in duration-300 pointer-events-auto">
-              <Radar className="w-5 h-5 text-blue-400 animate-spin-slow" />
-              <div>
-                 <p className="text-sm font-bold text-white">Scanning Sector...</p>
-                 <p className="text-[10px] text-blue-200 uppercase tracking-wide">Discovering local stadiums</p>
-              </div>
+           <div className="bg-slate-900 border border-slate-700/80 px-3 py-2.5 rounded-xl shadow-lg shadow-black/40 flex items-center gap-2.5 pointer-events-auto">
+              <Loader2 className="w-4 h-4 text-emerald-400 animate-spin shrink-0" />
+              <p className="text-sm text-slate-200">Looking for stadiums in this area…</p>
            </div>
         )}
 
         {/* Selected Stadium Detail Card — hero (image+title) shrinks together on scroll, never fully gone */}
         {selectedStadium && (
-          <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in slide-in-from-left-5 duration-300 pointer-events-auto flex-1 min-h-0">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl shadow-xl shadow-black/40 overflow-hidden flex flex-col animate-in fade-in slide-in-from-left-5 duration-300 pointer-events-auto flex-1 min-h-0">
             <div
               className="relative w-full group bg-slate-950 shrink-0 overflow-hidden"
               style={{ height: stadiumHeroHeight }}
@@ -919,7 +916,7 @@ function App() {
               <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent opacity-95" />
               <button
                 onClick={() => setSelectedStadium(null)}
-                className="absolute top-2.5 right-2.5 p-2 bg-black/40 hover:bg-black/60 text-white rounded-full backdrop-blur-md transition-all border border-white/10 z-10"
+                className="absolute top-2.5 right-2.5 p-2 bg-slate-950/70 hover:bg-slate-950 text-white rounded-full transition-colors z-10"
                 aria-label="Close stadium"
               >
                 <X className="w-4 h-4" />
@@ -939,7 +936,7 @@ function App() {
                 </h2>
                 {selectedStadium.commonName && stadiumHeroCollapse < 0.85 && (
                   <p
-                    className="text-emerald-400 font-bold tracking-wide truncate"
+                    className="text-emerald-400 font-semibold truncate"
                     style={{
                       fontSize: `${0.875 - stadiumHeroCollapse * 0.15}rem`,
                       opacity: 1 - stadiumHeroCollapse * 0.7,
@@ -960,7 +957,7 @@ function App() {
             >
               <button
                 onClick={() => toggleVisited(selectedStadium)}
-                className={`w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm uppercase tracking-wide transition-all duration-200 mb-6 shadow-lg ${
+                className={`w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-base transition-colors duration-200 mb-6 ${
                   visitedIdSet.has(selectedStadium.id)
                     ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 hover:bg-emerald-500/30'
                     : 'bg-white text-slate-900 hover:bg-slate-200 border border-white'
@@ -974,7 +971,7 @@ function App() {
                 ) : (
                   <>
                     <MapPin className="w-5 h-5" />
-                    Mark as Visited
+                    Mark as visited
                   </>
                 )}
               </button>
@@ -993,7 +990,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-3 mb-6">
                 <div className="bg-slate-950/50 p-3 rounded-xl border border-slate-800/50 hover:border-slate-700 transition-colors">
-                  <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold uppercase tracking-wider mb-1">
+                  <div className="flex items-center gap-1.5 text-slate-400 text-xs mb-1">
                     <MapPin className="w-3 h-3" />
                     Location
                   </div>
@@ -1002,7 +999,7 @@ function App() {
                   </div>
                 </div>
                 <div className="bg-slate-950/50 p-3 rounded-xl border border-slate-800/50 hover:border-slate-700 transition-colors">
-                  <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold uppercase tracking-wider mb-1">
+                  <div className="flex items-center gap-1.5 text-slate-400 text-xs mb-1">
                     <Users className="w-3 h-3" />
                     Capacity
                   </div>
@@ -1013,7 +1010,7 @@ function App() {
               </div>
 
               <div className="mb-6">
-                <h3 className="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-2">Home Teams</h3>
+                <h3 className="text-sm font-semibold text-slate-300 mb-2">Home teams</h3>
                 <div className="flex flex-wrap gap-2">
                   {selectedStadium.homeTeams.map((team) => (
                     <span
@@ -1027,39 +1024,30 @@ function App() {
               </div>
 
               <div className="border-t border-slate-800 pt-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="p-1 bg-purple-500/20 rounded">
-                    <Info className="w-4 h-4 text-purple-400" />
-                  </div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-purple-400">
-                    Gemini Insights
-                  </span>
+                <div className="flex items-baseline justify-between gap-2 mb-2">
+                  <h3 className="text-sm font-semibold text-slate-300">About the ground</h3>
+                  <span className="text-xs text-slate-500">Written by Gemini</span>
                 </div>
 
                 {isLoadingInsight ? (
-                  <div className="flex flex-col items-center justify-center py-6 text-slate-500 gap-3 bg-slate-950/30 rounded-xl border border-slate-800 border-dashed">
-                    <Loader2 className="w-6 h-6 animate-spin text-purple-500" />
-                    <span className="text-xs font-medium">Analyzing stadium history...</span>
+                  <div className="flex items-center gap-2.5 py-3 text-slate-400">
+                    <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
+                    <span className="text-sm">Writing a short history…</span>
                   </div>
                 ) : insights[selectedStadium.id] ? (
-                  <div className="space-y-3 animate-in fade-in duration-500">
-                    <p className="text-sm text-slate-300 leading-relaxed">
+                  <div className="space-y-4">
+                    <p className="text-[15px] text-slate-300 leading-relaxed">
                       {insights[selectedStadium.id].description}
                     </p>
-                    <div className="bg-gradient-to-br from-purple-900/20 to-slate-900/50 p-4 rounded-xl border border-purple-500/20 relative overflow-hidden">
-                      <div className="absolute -right-4 -top-4 w-16 h-16 bg-purple-500/10 rounded-full blur-2xl" />
-                      <p className="text-[10px] font-bold text-purple-300 uppercase tracking-wider mb-1">
-                        Did you know?
-                      </p>
-                      <p className="text-xs text-slate-300 italic relative z-10">
-                        "{insights[selectedStadium.id].funFact}"
+                    <div className="border-l-2 border-emerald-500/60 pl-3">
+                      <p className="text-sm font-semibold text-slate-200 mb-0.5">Did you know?</p>
+                      <p className="text-sm text-slate-400 leading-relaxed">
+                        {insights[selectedStadium.id].funFact}
                       </p>
                     </div>
                   </div>
                 ) : (
-                  <div className="text-center py-2">
-                    <p className="text-xs text-slate-500">Insights load automatically.</p>
-                  </div>
+                  <p className="text-sm text-slate-500 py-2">A short history appears here once it loads.</p>
                 )}
               </div>
             </div>
@@ -1070,31 +1058,28 @@ function App() {
       
       
       {/* Status top-right */}
-      <div className="absolute top-4 right-4 z-10 hidden md:flex bg-slate-900/80 backdrop-blur text-slate-400 text-xs px-3 py-1.5 rounded-lg border border-slate-800 items-center gap-2 shadow-xl pointer-events-none max-w-[18rem]">
+      <div className="absolute top-4 right-4 z-10 hidden md:flex bg-slate-900 text-slate-400 text-sm px-3 py-1.5 rounded-lg border border-slate-800 items-center gap-2 shadow-lg shadow-black/40 pointer-events-none max-w-[20rem]">
          {currentZoom < 6 ? (
              <>
-                 <span>Zoom in to reveal more stadiums</span>
-                 <Search className="w-3 h-3 text-slate-500 shrink-0" />
+                 <span>Zoom in to see smaller grounds</span>
              </>
          ) : aiUnavailable ? (
              <>
-                 <span className="text-amber-400">AI discovery unavailable: check the Gemini API key and billing</span>
-                 <Radar className="w-3 h-3 text-amber-400 shrink-0" />
+                 <span className="text-amber-400">Can't find new stadiums right now: check the Gemini API key and billing</span>
              </>
          ) : (
              <>
-                 <span>Scanning Active</span>
-                 <Radar className="w-3 h-3 text-emerald-500 animate-pulse shrink-0" />
+                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                 <span>New stadiums appear as you move the map</span>
              </>
          )}
       </div>
 
       {/* Credit bottom-center, above map attribution — hide while stadium card is open */}
       <div className={`absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none ${selectedStadium ? 'hidden' : ''}`}>
-         <div className="bg-slate-900/80 backdrop-blur px-4 py-2 rounded-full border border-slate-800 shadow-2xl">
-            <p className="text-[10px] font-medium text-slate-400 tracking-wide whitespace-nowrap">
-               © 2026 by Tomer Chermesh with{' '}
-               <span className="text-cyan-400 font-bold">Gemini</span>
+         <div className="bg-slate-900 px-4 py-1.5 rounded-full border border-slate-800">
+            <p className="text-xs text-slate-400 whitespace-nowrap">
+               © 2026 Tomer Chermesh · built with Gemini
             </p>
          </div>
       </div>
