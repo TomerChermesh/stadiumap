@@ -8,7 +8,8 @@ interface PassportStampProps {
   order: number;
   /** Times visited; above 1 adds a pen-circled count beside the stamp. */
   visits?: number;
-  onClick: () => void;
+  /** Leave out for a stamp that is only a picture (no button, hidden from screen readers). */
+  onClick?: () => void;
 }
 
 const INKS = ['#b91c1c', '#1d4ed8', '#047857', '#7e22ce', '#c2410c', '#0e7490', '#1e293b'];
@@ -153,12 +154,14 @@ export const PassportStamp: React.FC<PassportStampProps> = ({ stadium, order, vi
     );
   }
 
+  const a11yLabel = `${stadium.name}${city ? `, ${city}` : ''}${repeat ? `, ${visits} visits` : ''}`;
+  const Root = onClick ? 'button' : 'div';
+  const rootProps = onClick
+    ? { type: 'button' as const, onClick, title: `${a11yLabel}: show on map`, 'aria-label': `${a11yLabel}. Show on map` }
+    : { 'aria-hidden': true };
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={`${stadium.name}${city ? `, ${city}` : ''}${repeat ? `, ${visits} visits` : ''}: show on map`}
-      aria-label={`${stadium.name}${city ? `, ${city}` : ''}${repeat ? `, ${visits} visits` : ''}. Show on map`}
+    <Root
+      {...rootProps}
       className="passport-stamp group relative w-full h-full flex items-center justify-center rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500/60"
       style={{ animationDelay: `${120 + order * 70}ms` }}
     >
@@ -198,6 +201,6 @@ export const PassportStamp: React.FC<PassportStampProps> = ({ stadium, order, vi
           ×{visits}
         </span>
       )}
-    </button>
+    </Root>
   );
 };
