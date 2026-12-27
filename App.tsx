@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMapEvents, useMap } from 'react-leaflet';
 import { Icon, LatLngBoundsExpression } from 'leaflet';
-import { MapPin, Users, CheckCircle, X, Loader2, Search, LogIn, LogOut, Coffee, ZoomIn } from 'lucide-react';
+import { MapPin, Users, CheckCircle, X, Loader2, Search, LogIn, LogOut, Coffee, ZoomIn, Plus, Settings as SettingsIcon } from 'lucide-react';
 import { INITIAL_STADIUMS } from './constants';
 import { Stadium, AIInsight } from './types';
 import { MapController } from './components/MapController';
@@ -12,6 +12,9 @@ import { ProfileAvatar } from './components/ProfileAvatar';
 import { PassportView } from './components/PassportView';
 import { PassportIcon } from './components/PassportIcon';
 import { CountryFlag } from './components/CountryFlag';
+import { SettingsModal } from './components/SettingsModal';
+import { VisitStepper } from './components/VisitStepper';
+import { useSettings } from './services/settings';
 import {
   Account,
   fetchCurrentAccount,
@@ -22,13 +25,16 @@ import {
 } from './services/accountService';
 import { resolveStadiumImage } from './services/stadiumImageService';
 import { loadKnownStadiums, rememberStadiums } from './services/knownStadiums';
-import { enrichVisitedCountries, hasRealCoords } from './services/countryFromCoords';
+import { enrichVisitedCountries, hasRealCoords, locateVisitedByName } from './services/countryFromCoords';
 import {
   hydrateVisitedStadiums,
   mergeVisitedStadiums,
   parseVisitedStadiums,
+  MAX_VISITS,
+  setVisits,
   toVisitedStadium,
   visitedIdsOf,
+  visitsOf,
   visitedStadiumToStadium,
   VisitedStadium,
 } from './shared/visitedStadiums';
@@ -78,7 +84,11 @@ const MapEvents = ({
       onBoundsChange(map.getBounds(), map.getZoom());
     },
     // Marker clicks don't bubble to the map in Leaflet, so this only fires on empty map
-    click: () => {
+    click: (e) => {
+      // A tap on a popup button (Dive in, close) can reach the map after React has already removed
+      // the popup; treating it as an empty-map tap closed the card that had just opened
+      const target = e.originalEvent?.target as HTMLElement | null;
+      if (target && (!target.isConnected || target.closest('.leaflet-popup'))) return;
       onMapClick?.();
     },
   });
@@ -144,6 +154,8 @@ function App() {
   // Auth State
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isPassportOpen, setIsPassportOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settings, updateSettings] = useSettings();
 
   useEffect(() => {
     setStadiumHeroCollapse(0);
@@ -168,6 +180,15 @@ function App() {
 
   const visitedIds = useMemo(() => visitedIdsOf(visitedList), [visitedList]);
   const visitedIdSet = useMemo(() => new Set(visitedIds), [visitedIds]);
+  const visitsById = useMemo(
+    () => new Map(visitedList.map((entry) => [entry.id, visitsOf(entry)])),
+    [visitedList]
+  );
+  const totalVisits = useMemo(
+    () => visitedList.reduce((sum, entry) => sum + visitsOf(entry), 0),
+    [visitedList]
+  );
+  const showCounts = settings.visitCounts;
 
   const persistVisited = (list: VisitedStadium[]) => {
     if (accountRef.current) {
@@ -268,6 +289,30 @@ function App() {
     };
   }, [visitedList, allStadiums]);
 
+  // Old saves with neither a country nor coordinates: look the stadium up by name once per session
+  const nameLookupAttempted = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const pending = visitedList.filter(
+      (entry) =>
+        (!entry.country || entry.country === 'Unknown') &&
+        !hasRealCoords(entry.coordinates) &&
+        !nameLookupAttempted.current.has(entry.id)
+    );
+    if (pending.length === 0) return;
+    pending.forEach((entry) => nameLookupAttempted.current.add(entry.id));
+    let cancelled = false;
+
+    locateVisitedByName(visitedList, searchSingleStadium).then((located) => {
+      if (cancelled || visitedFingerprint(located) === visitedFingerprint(visitedList)) return;
+      setVisitedList(located);
+      persistVisited(located);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [visitedList]);
+
   // Signing in with Google merges what this browser shows now into the account
   const handleGoogleCredential = async (credential: string) => {
     try {
@@ -309,17 +354,13 @@ function App() {
     setSelectedStadium(null);
   };
 
-  // Toggle Visited Status — store a stadium snapshot so country stats survive reloads
-  const toggleVisited = (stadium: Stadium) => {
+  // Save the new list; roll back the screen if the account save fails
+  const commitVisited = (next: VisitedStadium[]) => {
     const previous = visitedList;
-    const exists = visitedList.some((entry) => entry.id === stadium.id);
-    const newVisited = exists
-      ? visitedList.filter((entry) => entry.id !== stadium.id)
-      : mergeVisitedStadiums(visitedList, [toVisitedStadium(stadium)]);
-    setVisitedList(newVisited);
+    setVisitedList(next);
 
     if (account) {
-      saveAccountVisits(newVisited).catch((e) => {
+      saveAccountVisits(next).catch((e) => {
         console.error("Failed to save visits", e);
         setVisitedList(previous);
       });
@@ -327,7 +368,36 @@ function App() {
     }
 
     const storageKey = currentUser ? `stadiumap_visited_${currentUser}` : 'stadiumap_visited_guest';
-    localStorage.setItem(storageKey, JSON.stringify(newVisited));
+    localStorage.setItem(storageKey, JSON.stringify(next));
+  };
+
+  // Toggle Visited Status — store a stadium snapshot so country stats survive reloads
+  const toggleVisited = (stadium: Stadium) => {
+    const existing = visitedList.find((entry) => entry.id === stadium.id);
+    if (existing) {
+      const visits = visitsOf(existing);
+      if (
+        showCounts &&
+        visits > 1 &&
+        !window.confirm(`Remove ${stadium.commonName || stadium.name} from your passport? This also clears its ${visits} visits.`)
+      ) {
+        return;
+      }
+      commitVisited(visitedList.filter((entry) => entry.id !== stadium.id));
+      return;
+    }
+    commitVisited(mergeVisitedStadiums(visitedList, [toVisitedStadium(stadium)]));
+  };
+
+  /** Set how many times a stadium was visited; marks it visited first if needed. */
+  const setVisitCount = (stadium: Stadium, visits: number) => {
+    const existing = visitedList.find((entry) => entry.id === stadium.id);
+    if (!existing) {
+      commitVisited(mergeVisitedStadiums(visitedList, [setVisits(toVisitedStadium(stadium), visits)]));
+      return;
+    }
+    if (visitsOf(existing) === Math.max(1, Math.min(MAX_VISITS, visits))) return;
+    commitVisited(visitedList.map((entry) => (entry.id === stadium.id ? setVisits(entry, visits) : entry)));
   };
 
   const applyStadiumImage = (stadiumId: string, imageUrl: string) => {
@@ -371,7 +441,7 @@ function App() {
 
   const handleMarkerClick = (stadium: Stadium) => {
     if (selectedStadium?.id === stadium.id) return;
-    if (previewStadium?.id === stadium.id) {
+    if (settings.tapMode === 'direct' || previewStadium?.id === stadium.id) {
       handleStadiumSelect(stadium);
       return;
     }
@@ -574,6 +644,14 @@ function App() {
         onSelect={handleStadiumSelect}
         holderName={account?.name ?? currentUser ?? 'Guest'}
         holderPicture={account?.picture}
+        visitsById={visitsById}
+        showVisitCounts={showCounts}
+      />
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        settings={settings}
+        onChange={updateSettings}
       />
 
       {/* Map Container - ABSOLUTE POSITIONING TO FIX LAYOUT BUGS */}
@@ -651,7 +729,7 @@ function App() {
                   remove: () => setPreviewStadium((current) => (current?.id === stadium.id ? null : current)),
                 }}
               >
-                <div className="w-60 p-3">
+                <div className="w-64 p-3">
                   <div className="flex items-start gap-2.5">
                     <CountryFlag country={stadium.country} className="w-5 h-3.5 mt-1 shrink-0" />
                     <div className="min-w-0 flex-1">
@@ -679,9 +757,25 @@ function App() {
                   </div>
 
                   {visitedIdSet.has(stadium.id) && (
-                    <div className="mt-2 flex items-center gap-1.5 text-xs text-emerald-400">
-                      <CheckCircle className="w-3.5 h-3.5" />
-                      In your passport
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                      <span className="flex items-center gap-1.5 text-emerald-400">
+                        <CheckCircle className="w-3.5 h-3.5" />
+                        {showCounts
+                          ? `In your passport · ${visitsById.get(stadium.id) ?? 1} ${
+                              (visitsById.get(stadium.id) ?? 1) === 1 ? 'visit' : 'visits'
+                            }`
+                          : 'In your passport'}
+                      </span>
+                      {showCounts && (
+                        <button
+                          type="button"
+                          onClick={() => setVisitCount(stadium, (visitsById.get(stadium.id) ?? 1) + 1)}
+                          className="shrink-0 whitespace-nowrap flex items-center gap-0.5 text-slate-300 hover:text-white font-medium"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Add visit
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -722,9 +816,9 @@ function App() {
               className="flex items-center gap-2 min-w-0 w-full text-left rounded-xl hover:bg-slate-800/50 transition-colors -m-0.5 p-0.5"
               title="Close stadium"
             >
-              <StadiumapLogo className="h-7 w-auto shrink-0 drop-shadow-[0_2px_6px_rgba(34,211,238,0.3)]" />
+              <StadiumapLogo className="h-7 w-auto shrink-0" />
               <div className="min-w-0 flex-1">
-                <h1 className="text-sm font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400 truncate leading-tight">
+                <h1 className="text-sm font-bold text-white truncate leading-tight">
                   Stadiumap
                 </h1>
                 <span className="text-xs text-slate-400 truncate block">
@@ -754,9 +848,9 @@ function App() {
             <>
               <div className="flex items-center justify-between mb-2.5 md:mb-5">
                 <div className="flex items-center gap-2 md:gap-3 min-w-0">
-                  <StadiumapLogo className="h-8 md:h-12 w-auto shrink-0 drop-shadow-[0_4px_10px_rgba(34,211,238,0.35)]" />
+                  <StadiumapLogo className="h-8 md:h-12 w-auto shrink-0" />
                   <div className="min-w-0">
-                    <h1 className="text-lg md:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400 leading-tight">
+                    <h1 className="text-lg md:text-2xl font-bold text-white tracking-tight leading-tight">
                       Stadiumap
                     </h1>
                     <p className="hidden md:block text-sm text-slate-400">
@@ -765,6 +859,16 @@ function App() {
                   </div>
                 </div>
 
+                <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsSettingsOpen(true)}
+                  className="p-1.5 md:p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+                  aria-label="Settings"
+                  title="Settings"
+                >
+                  <SettingsIcon className="w-4 h-4 md:w-5 md:h-5" />
+                </button>
                 {account || currentUser ? (
                   <button
                     onClick={handleLogout}
@@ -787,6 +891,7 @@ function App() {
                     <LogIn className="w-4 h-4 md:w-5 md:h-5" />
                   </button>
                 )}
+                </div>
               </div>
 
               <div className="mb-2.5 md:mb-4 rounded-xl border border-slate-700/60 bg-gradient-to-b from-slate-800/70 to-slate-900/50 flex items-center gap-2 md:gap-3 px-3 py-2.5 md:p-4">
@@ -805,7 +910,9 @@ function App() {
                   </span>
                   <span className="text-xs md:text-sm text-slate-500 truncate">
                     {countryCount > 0
-                      ? `in ${countryCount} ${countryCount === 1 ? 'country' : 'countries'}`
+                      ? `in ${countryCount} ${countryCount === 1 ? 'country' : 'countries'}${
+                          showCounts && totalVisits > visitedCount ? ` · ${totalVisits} visits` : ''
+                        }`
                       : 'No visits yet'}
                   </span>
                 </div>
@@ -955,6 +1062,28 @@ function App() {
                 setStadiumHeroCollapse(Math.min(1, Math.max(0, y / 110)));
               }}
             >
+              {visitedIdSet.has(selectedStadium.id) && showCounts ? (
+                <div className="mb-6">
+                  <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-1.5 pl-1">
+                    <button
+                      onClick={() => toggleVisited(selectedStadium)}
+                      className="flex-1 min-w-0 flex items-center gap-2 px-2.5 py-2 rounded-lg text-emerald-400 font-semibold text-base hover:bg-emerald-500/10 transition-colors text-left"
+                      title="Remove from your passport"
+                    >
+                      <CheckCircle className="w-5 h-5 shrink-0" />
+                      Visited
+                    </button>
+                    <VisitStepper
+                      visits={visitsById.get(selectedStadium.id) ?? 1}
+                      onChange={(visits) => setVisitCount(selectedStadium, visits)}
+                      stadiumName={selectedStadium.commonName || selectedStadium.name}
+                    />
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1.5 px-1">
+                    Been more than once? Set how many times, older trips included.
+                  </p>
+                </div>
+              ) : (
               <button
                 onClick={() => toggleVisited(selectedStadium)}
                 className={`w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-base transition-colors duration-200 mb-6 ${
@@ -975,6 +1104,7 @@ function App() {
                   </>
                 )}
               </button>
+              )}
 
               {!account && !currentUser && !visitedIdSet.has(selectedStadium.id) && (
                 <p className="text-xs text-slate-500 text-center -mt-4 mb-4">
@@ -1075,14 +1205,6 @@ function App() {
          )}
       </div>
 
-      {/* Credit bottom-center, above map attribution — hide while stadium card is open */}
-      <div className={`absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none ${selectedStadium ? 'hidden' : ''}`}>
-         <div className="bg-slate-900 px-4 py-1.5 rounded-full border border-slate-800">
-            <p className="text-xs text-slate-400 whitespace-nowrap">
-               © 2026 Tomer Chermesh · built with Gemini
-            </p>
-         </div>
-      </div>
 
     </div>
   );

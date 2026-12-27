@@ -7,7 +7,25 @@ export type VisitedStadium = Pick<
 > & {
   commonName?: string;
   imageUrl?: string;
+  /** How many times the user has been; missing means once. */
+  visits?: number;
 };
+
+export const MAX_VISITS = 999;
+
+export const visitsOf = (entry: Pick<VisitedStadium, "visits">): number =>
+  typeof entry.visits === "number" && entry.visits >= 1 ? Math.min(MAX_VISITS, Math.floor(entry.visits)) : 1;
+
+const withVisits = <T extends VisitedStadium>(entry: T, visits: number): T => {
+  const clamped = Math.max(1, Math.min(MAX_VISITS, Math.floor(visits)));
+  const next = { ...entry };
+  if (clamped > 1) next.visits = clamped;
+  else delete next.visits;
+  return next;
+};
+
+export const setVisits = (entry: VisitedStadium, visits: number): VisitedStadium =>
+  withVisits(entry, visits);
 
 const MAX_VISITED = 5000;
 const MAX_TEXT = 120;
@@ -71,6 +89,13 @@ const isRicher = (candidate: VisitedStadium, current: VisitedStadium): boolean =
   return candidateScore >= currentScore;
 };
 
+/** Keep the fuller snapshot, but never lose visits recorded on either copy. */
+const pickRicher = (candidate: VisitedStadium, previous: VisitedStadium | undefined): VisitedStadium => {
+  if (!previous) return candidate;
+  const base = isRicher(candidate, previous) ? candidate : previous;
+  return withVisits(base, Math.max(visitsOf(candidate), visitsOf(previous)));
+};
+
 const parseOne = (value: unknown): VisitedStadium | null => {
   if (typeof value === "string") {
     const id = value.trim().slice(0, MAX_TEXT);
@@ -97,6 +122,9 @@ const parseOne = (value: unknown): VisitedStadium | null => {
       : [],
     coordinates: hasCoords ? { lat, lng } : { lat: 0, lng: 0 },
     imageUrl: typeof row.imageUrl === "string" ? row.imageUrl : undefined,
+    ...(typeof row.visits === "number" && Number.isFinite(row.visits) && row.visits > 1
+      ? { visits: Math.min(MAX_VISITS, Math.floor(row.visits)) }
+      : {}),
   };
 };
 
@@ -109,7 +137,7 @@ export const parseVisitedStadiums = (value: unknown): VisitedStadium[] | null =>
     const parsed = parseOne(item);
     if (!parsed) return null;
     const previous = byId.get(parsed.id);
-    if (!previous || isRicher(parsed, previous)) byId.set(parsed.id, parsed);
+    byId.set(parsed.id, pickRicher(parsed, previous));
   }
 
   return [...byId.values()].slice(0, MAX_VISITED);
@@ -125,12 +153,12 @@ export const hydrateVisitedStadiums = (
     const knownStadium = byId.get(entry.id);
     if (!knownStadium) return entry;
     if (entry.country !== "Unknown" && (entry.coordinates.lat !== 0 || entry.coordinates.lng !== 0)) {
-      return {
-        ...toVisitedStadium(knownStadium),
-        imageUrl: entry.imageUrl || knownStadium.imageUrl,
-      };
+      return withVisits(
+        { ...toVisitedStadium(knownStadium), imageUrl: entry.imageUrl || knownStadium.imageUrl },
+        visitsOf(entry)
+      );
     }
-    return toVisitedStadium(knownStadium);
+    return withVisits(toVisitedStadium(knownStadium), visitsOf(entry));
   });
 };
 
@@ -140,8 +168,7 @@ export const mergeVisitedStadiums = (
   const byId = new Map<string, VisitedStadium>();
   for (const list of lists) {
     for (const stadium of list) {
-      const previous = byId.get(stadium.id);
-      if (!previous || isRicher(stadium, previous)) byId.set(stadium.id, stadium);
+      byId.set(stadium.id, pickRicher(stadium, byId.get(stadium.id)));
     }
   }
   return [...byId.values()].slice(0, MAX_VISITED);

@@ -13,13 +13,18 @@ interface PassportViewProps {
   onSelect: (stadium: Stadium) => void;
   holderName: string;
   holderPicture?: string | null;
+  /** Visits per stadium id; stadiums not listed count once. */
+  visitsById: Map<string, number>;
+  showVisitCounts: boolean;
 }
 
 const STAMPS_PER_PAGE = 6;
 
 type PassportPage =
   | { kind: 'identity' }
+  | { kind: 'records' }
   | { kind: 'blank' }
+  | { kind: 'locating'; stadiums: Stadium[] }
   | {
       kind: 'country';
       continent: Continent;
@@ -39,7 +44,14 @@ interface ContinentGroup {
   continent: Continent;
   countries: CountryGroup[];
   total: number;
+  visits: number;
 }
+
+const UNKNOWN = 'Unknown';
+const isUnknown = (country: string) => !country || country === UNKNOWN;
+/** A country page whose country is still being looked up from the coordinates. */
+const countryLabel = (country: string, continent: Continent) =>
+  isUnknown(country) ? `Somewhere in ${continent}` : country;
 
 const byName = (a: Stadium, b: Stadium) =>
   (a.commonName || a.name).localeCompare(b.commonName || b.name);
@@ -56,23 +68,53 @@ const useIsWide = () => {
   return wide;
 };
 
-/** Machine-readable zone: two 44-character lines like the bottom of a real passport. */
-const mrzLines = (name: string, stadiums: number, countries: number, number: string) => {
-  const clean = name
+const MRZ_LENGTH = 44;
+
+/** ICAO 9303 check digit (weights 7, 3, 1), so the zone reads like a real passport. */
+const checkDigit = (text: string) => {
+  const weights = [7, 3, 1];
+  let sum = 0;
+  [...text].forEach((ch, i) => {
+    const value = /[0-9]/.test(ch) ? Number(ch) : /[A-Z]/.test(ch) ? ch.charCodeAt(0) - 55 : 0;
+    sum += value * weights[i % 3];
+  });
+  return String(sum % 10);
+};
+
+const mrzText = (text: string) =>
+  text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toUpperCase()
     .replace(/[^A-Z0-9]+/g, '<')
     .replace(/^<+|<+$/g, '');
-  const pad = (text: string) => text.slice(0, 44).padEnd(44, '<');
-  const counts = `${String(stadiums).padStart(3, '0')}STD${String(countries).padStart(3, '0')}CTY`;
-  return [pad(`P<SMP${clean || 'GUEST'}<<FOOTBALL`), pad(`${number}<${counts}<<STADIUMAP`)];
+
+/** Stable, believable document number from the holder's name, e.g. SM4829173. */
+const passportNumber = (name: string) => {
+  let h = 2166136261;
+  for (const ch of name) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  return `SM${String((h >>> 0) % 10_000_000).padStart(7, '0')}`;
 };
 
-const passportNumber = (name: string) => {
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return `SM${String(h % 10_000_000).padStart(7, '0')}`;
+/**
+ * Line 1: holder, app and document number. Line 2: stadium count, and visits when counts are on.
+ * Both are exactly 44 characters, padded with "<".
+ */
+const mrzLines = (name: string, stadiums: number, visits: number | null) => {
+  const id = passportNumber(name || 'Guest');
+  const idWithCheck = `${id}${checkDigit(id)}`;
+  const tail = `<<STADIUMAP<<${idWithCheck}`;
+  const holder = (mrzText(name) || 'GUEST').slice(0, MRZ_LENGTH - 2 - tail.length);
+  const line1 = `P<${holder}`.padEnd(MRZ_LENGTH - tail.length, '<') + tail;
+
+  const counts = `STADIUMS<${String(stadiums).padStart(3, '0')}${
+    visits === null ? '' : `<<VISITS<${String(visits).padStart(4, '0')}`
+  }`;
+  const body = counts.padEnd(MRZ_LENGTH - 1, '<');
+  return [line1, body + checkDigit(body)];
 };
 
 export const PassportView: React.FC<PassportViewProps> = ({
@@ -82,6 +124,8 @@ export const PassportView: React.FC<PassportViewProps> = ({
   onSelect,
   holderName,
   holderPicture,
+  visitsById,
+  showVisitCounts,
 }) => {
   const isWide = useIsWide();
   const perView = isWide ? 2 : 1;
@@ -91,29 +135,55 @@ export const PassportView: React.FC<PassportViewProps> = ({
   const touchStartX = useRef<number | null>(null);
   const [photoFailed, setPhotoFailed] = useState(false);
 
-  const continents = useMemo<ContinentGroup[]>(() => {
+  const visitsOf = (stadium: Stadium) => visitsById.get(stadium.id) ?? 1;
+
+  const { continents, locating } = useMemo(() => {
     const map = new Map<Continent, Map<string, Stadium[]>>();
+    const unplaced: Stadium[] = [];
     for (const stadium of stadiums) {
-      const country = stadium.country || 'Unknown';
-      const continent = country === 'Unknown' ? 'Other' : continentOf(country, stadium.coordinates);
+      const country = stadium.country || UNKNOWN;
+      const continent = continentOf(country, stadium.coordinates);
+      if (!continent) {
+        unplaced.push(stadium);
+        continue;
+      }
       const countries = map.get(continent) ?? new Map<string, Stadium[]>();
       countries.set(country, [...(countries.get(country) ?? []), stadium]);
       map.set(continent, countries);
     }
-    return CONTINENT_ORDER.filter((c) => map.has(c)).map((continent) => {
+    const visitsIn = (list: Stadium[]) => list.reduce((n, st) => n + (visitsById.get(st.id) ?? 1), 0);
+    const groups: ContinentGroup[] = CONTINENT_ORDER.filter((c) => map.has(c)).map((continent) => {
       const countries = [...map.get(continent)!.entries()]
         .map(([country, list]) => ({ country, stadiums: [...list].sort(byName) }))
         .sort((a, b) => {
-          if (a.country === 'Unknown') return 1;
-          if (b.country === 'Unknown') return -1;
+          if (isUnknown(a.country)) return 1;
+          if (isUnknown(b.country)) return -1;
           return b.stadiums.length - a.stadiums.length || a.country.localeCompare(b.country);
         });
-      return { continent, countries, total: countries.reduce((n, c) => n + c.stadiums.length, 0) };
+      const all = countries.flatMap((c) => c.stadiums);
+      return { continent, countries, total: all.length, visits: visitsIn(all) };
     });
-  }, [stadiums]);
+    return { continents: groups, locating: [...unplaced].sort(byName) };
+  }, [stadiums, visitsById]);
+
+  const totalVisits = useMemo(
+    () => stadiums.reduce((n, st) => n + (visitsById.get(st.id) ?? 1), 0),
+    [stadiums, visitsById]
+  );
+
+  const topFive = useMemo(
+    () =>
+      [...stadiums]
+        .sort((a, b) => (visitsById.get(b.id) ?? 1) - (visitsById.get(a.id) ?? 1) || byName(a, b))
+        .slice(0, 5),
+    [stadiums, visitsById]
+  );
+
+  const showRecords = showVisitCounts && stadiums.length > 0;
 
   const pages = useMemo<PassportPage[]>(() => {
     const list: PassportPage[] = [{ kind: 'identity' }];
+    if (showRecords) list.push({ kind: 'records' });
     for (const { continent, countries } of continents) {
       for (const { country, stadiums: group } of countries) {
         const parts = Math.ceil(group.length / STAMPS_PER_PAGE);
@@ -130,10 +200,13 @@ export const PassportView: React.FC<PassportViewProps> = ({
         }
       }
     }
+    for (let i = 0; i < locating.length; i += STAMPS_PER_PAGE) {
+      list.push({ kind: 'locating', stadiums: locating.slice(i, i + STAMPS_PER_PAGE) });
+    }
     if (list.length === 1) list.push({ kind: 'blank' });
     while (list.length % perView !== 0) list.push({ kind: 'blank' });
     return list;
-  }, [continents, perView]);
+  }, [continents, locating, perView, showRecords]);
 
   const viewCount = Math.ceil(pages.length / perView);
   const view = Math.min(Math.floor(pageIndex / perView), viewCount - 1);
@@ -144,10 +217,10 @@ export const PassportView: React.FC<PassportViewProps> = ({
   const activeContinent = visibleCountryPage?.continent ?? null;
   const activeCountry = visibleCountryPage?.country ?? null;
   const countryCount = continents.reduce(
-    (n, c) => n + c.countries.filter((g) => g.country !== 'Unknown').length,
+    (n, c) => n + c.countries.filter((g) => !isUnknown(g.country)).length,
     0
   );
-  const realContinents = continents.filter((c) => c.continent !== 'Other').length;
+  const realContinents = continents.length;
 
   const goToView = (next: number) => {
     const clamped = Math.max(0, Math.min(viewCount - 1, next));
@@ -181,15 +254,28 @@ export const PassportView: React.FC<PassportViewProps> = ({
 
   if (!isOpen) return null;
 
-  const mrz = mrzLines(holderName, stadiums.length, countryCount, passportNumber(holderName));
+  const mrz = mrzLines(holderName, stadiums.length, showVisitCounts ? totalVisits : null);
   const topCountry = continents
     .flatMap((c) => c.countries)
-    .filter((g) => g.country !== 'Unknown')
+    .filter((g) => !isUnknown(g.country))
     .sort((x, y) => y.stadiums.length - x.stadiums.length)[0]?.country;
+  const renderStamps = (list: Stadium[]) =>
+    list.map((stadium, i) => (
+      <PassportStamp
+        key={stadium.id}
+        stadium={stadium}
+        order={i}
+        visits={showVisitCounts ? visitsOf(stadium) : 1}
+        onClick={() => {
+          onSelect(stadium);
+          onClose();
+        }}
+      />
+    ));
 
   const pageWidth = isWide
-    ? 'min(calc((100vw - 9rem) / 2), calc((100dvh - 15rem) / 1.42), 25rem)'
-    : 'min(calc(100vw - 2.5rem), calc((100dvh - 15.5rem) / 1.42), 23rem)';
+    ? 'min(calc((100vw - 9rem) / 2), calc((100dvh - 16.5rem) / 1.42), 25rem)'
+    : 'min(calc(100vw - 2.5rem), calc((100dvh - 17rem) / 1.42), 23rem)';
 
   const renderPage = (page: PassportPage, slot: number) => {
     const index = view * perView + slot;
@@ -240,36 +326,54 @@ export const PassportView: React.FC<PassportViewProps> = ({
                 <dt className="text-[10px] text-[#8a7f66]">Continents</dt>
                 <dd className="text-lg font-bold leading-none">{realContinents}</dd>
               </div>
-              {topCountry && (
-                <div className="min-w-0">
-                  <dt className="text-[10px] text-[#8a7f66]">Most visited</dt>
-                  <dd className="text-[11px] font-semibold leading-tight pt-1 truncate">{topCountry}</dd>
+              {showVisitCounts ? (
+                <div>
+                  <dt className="text-[10px] text-[#8a7f66]">Visits</dt>
+                  <dd className="text-lg font-bold leading-none">{totalVisits}</dd>
                 </div>
+              ) : (
+                topCountry && (
+                  <div className="min-w-0">
+                    <dt className="text-[10px] text-[#8a7f66]">Top country</dt>
+                    <dd className="text-[11px] font-semibold leading-tight pt-1 truncate">{topCountry}</dd>
+                  </div>
+                )
               )}
             </dl>
           </div>
 
           {continents.length > 0 && (
-            <div className="mt-4 space-y-1.5">
-              {continents.map((c) => (
-                <button
-                  key={c.continent}
-                  type="button"
-                  onClick={() => firstPageWhere((p) => p.kind === 'country' && p.continent === c.continent)}
-                  className="w-full flex items-center gap-2 text-left group/row"
-                >
-                  <span className="font-passport text-[11px] text-[#7a6f55] w-28 shrink-0 truncate group-hover/row:text-[#2b2618]">
-                    {c.continent}
-                  </span>
-                  <span className="flex-1 h-1.5 rounded-full bg-[#e5dcc6] overflow-hidden">
-                    <span
-                      className="block h-full rounded-full bg-emerald-700/70"
-                      style={{ width: `${Math.max(8, (c.total / stadiums.length) * 100)}%` }}
-                    />
-                  </span>
-                  <span className="font-passport text-[11px] font-bold text-[#2b2618] w-5 text-right">{c.total}</span>
-                </button>
-              ))}
+            <div className="mt-4 font-passport text-[11px]">
+              <div className="flex items-center gap-2 pb-1 text-[10px] text-[#8a7f66]">
+                <span className="flex-1">By continent</span>
+                {showVisitCounts && <span className="w-11 text-right">Stamps</span>}
+                {showVisitCounts && <span className="w-11 text-right">Visits</span>}
+              </div>
+              <div className="space-y-1.5">
+                {continents.map((c) => (
+                  <button
+                    key={c.continent}
+                    type="button"
+                    onClick={() => firstPageWhere((p) => p.kind === 'country' && p.continent === c.continent)}
+                    className="w-full flex items-center gap-2 text-left group/row"
+                    aria-label={`${c.continent}: ${c.total} stamps${showVisitCounts ? `, ${c.visits} visits` : ''}`}
+                  >
+                    <span className="text-[#7a6f55] w-[6.5rem] shrink-0 truncate group-hover/row:text-[#2b2618]">
+                      {c.continent}
+                    </span>
+                    <span className="flex-1 h-1.5 rounded-full bg-[#e5dcc6] overflow-hidden">
+                      <span
+                        className="block h-full rounded-full bg-emerald-700/70"
+                        style={{ width: `${Math.max(8, (c.total / stadiums.length) * 100)}%` }}
+                      />
+                    </span>
+                    <span className={`font-bold text-[#2b2618] text-right tabular-nums ${showVisitCounts ? 'w-11' : 'w-7'}`}>{c.total}</span>
+                    {showVisitCounts && (
+                      <span className="font-bold text-[#2b2618] w-11 text-right tabular-nums">{c.visits}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -280,6 +384,74 @@ export const PassportView: React.FC<PassportViewProps> = ({
             <div>{mrz[0]}</div>
             <div>{mrz[1]}</div>
           </div>
+        </div>
+      );
+    } else if (page.kind === 'records') {
+      const most = topFive.length ? visitsOf(topFive[0]) : 1;
+      body = (
+        <div className="h-full flex flex-col px-4 pt-4 pb-7 sm:px-5 sm:pt-5 font-passport text-[#2b2618]">
+          <div className="flex items-baseline justify-between border-b border-dashed border-[#cfc3a5] pb-2">
+            <div className="text-base font-bold">Most visited</div>
+            <div className="text-[11px] text-[#8a7f66]">
+              {totalVisits} {totalVisits === 1 ? 'visit' : 'visits'} in total
+            </div>
+          </div>
+          <ol className="mt-3 space-y-3">
+            {topFive.map((stadium, i) => {
+              const visits = visitsOf(stadium);
+              const place = [stadium.city, stadium.country].filter((x) => x && !isUnknown(x)).join(', ');
+              return (
+                <li key={stadium.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelect(stadium);
+                      onClose();
+                    }}
+                    className="w-full flex items-center gap-3 text-left group/top"
+                  >
+                    <span className="w-4 text-sm font-bold text-[#a39778] tabular-nums">{i + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <CountryFlag country={stadium.country} className="w-4 h-3 shrink-0" />
+                        <span className="text-[13px] font-semibold truncate group-hover/top:underline">
+                          {stadium.commonName || stadium.name}
+                        </span>
+                      </span>
+                      {place && <span className="block text-[10px] text-[#8a7f66] truncate">{place}</span>}
+                      <span className="mt-1 block h-1 rounded-full bg-[#e5dcc6] overflow-hidden">
+                        <span
+                          className="block h-full rounded-full bg-[#b45309]/70"
+                          style={{ width: `${Math.max(6, (visits / most) * 100)}%` }}
+                        />
+                      </span>
+                    </span>
+                    <span className="text-right shrink-0">
+                      <span className="block text-lg font-bold leading-none tabular-nums">{visits}</span>
+                      <span className="block text-[9px] text-[#8a7f66]">{visits === 1 ? 'visit' : 'visits'}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {totalVisits === stadiums.length && (
+            <p className="mt-auto text-[11px] leading-snug text-[#8a7f66]">
+              One visit each so far. Open a stadium and use + to add the times you've been back.
+            </p>
+          )}
+        </div>
+      );
+    } else if (page.kind === 'locating') {
+      body = (
+        <div className="h-full flex flex-col px-3 pt-3.5 pb-6 sm:px-4 sm:pt-4">
+          <div className="border-b border-dashed border-[#cfc3a5] pb-2">
+            <div className="font-passport text-base font-bold text-[#2b2618] leading-tight">Finding the country</div>
+            <div className="font-passport text-[10px] text-[#8a7f66] leading-snug mt-0.5">
+              These came from an older save without a location. They move to their country once found.
+            </div>
+          </div>
+          <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-3 gap-1 pt-2">{renderStamps(page.stadiums)}</div>
         </div>
       );
     } else if (page.kind === 'blank') {
@@ -301,9 +473,9 @@ export const PassportView: React.FC<PassportViewProps> = ({
         <div className="h-full flex flex-col px-3 pt-3.5 pb-6 sm:px-4 sm:pt-4">
           <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#cfc3a5] pb-2">
             <div className="flex items-center gap-2 min-w-0">
-              <CountryFlag country={page.country} className="w-6 h-4 shrink-0" />
+              {!isUnknown(page.country) && <CountryFlag country={page.country} className="w-6 h-4 shrink-0" />}
               <div className="min-w-0 font-passport text-base font-bold text-[#2b2618] truncate leading-tight">
-                {page.country}
+                {countryLabel(page.country, page.continent)}
               </div>
             </div>
             <div className="shrink-0 font-passport text-[11px] text-[#8a7f66]">
@@ -311,19 +483,7 @@ export const PassportView: React.FC<PassportViewProps> = ({
               {page.parts > 1 && ` · ${page.part + 1}/${page.parts}`}
             </div>
           </div>
-          <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-3 gap-1 pt-2">
-            {page.stadiums.map((stadium, i) => (
-              <PassportStamp
-                key={stadium.id}
-                stadium={stadium}
-                order={i}
-                onClick={() => {
-                  onSelect(stadium);
-                  onClose();
-                }}
-              />
-            ))}
-          </div>
+          <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-3 gap-1 pt-2">{renderStamps(page.stadiums)}</div>
         </div>
       );
     }
@@ -383,6 +543,19 @@ export const PassportView: React.FC<PassportViewProps> = ({
 
         {continents.length > 0 && (
           <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-2">
+            {showRecords && (
+              <button
+                type="button"
+                onClick={() => firstPageWhere((p) => p.kind === 'records')}
+                className={`${navButton} ${
+                  visible.some((p) => p.kind === 'records') && !activeContinent
+                    ? 'bg-amber-400 border-amber-300 text-slate-950'
+                    : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-amber-400/50'
+                }`}
+              >
+                Most visited
+              </button>
+            )}
             {continents.map((c) => {
               const active = c.continent === activeContinent;
               return (
@@ -423,8 +596,8 @@ export const PassportView: React.FC<PassportViewProps> = ({
                     }`}
                     aria-pressed={active}
                   >
-                    <CountryFlag country={group.country} className="w-4 h-3" />
-                    {group.country}
+                    {!isUnknown(group.country) && <CountryFlag country={group.country} className="w-4 h-3" />}
+                    {isUnknown(group.country) ? 'Country to come' : group.country}
                     <span className="font-bold">{group.stadiums.length}</span>
                   </button>
                 );
@@ -477,7 +650,7 @@ export const PassportView: React.FC<PassportViewProps> = ({
       </div>
 
       {/* Page controls */}
-      <div className="shrink-0 flex items-center justify-center gap-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="shrink-0 flex items-center justify-center gap-4 pt-3 pb-2">
         <button
           type="button"
           onClick={() => goToView(view - 1)}
@@ -516,6 +689,9 @@ export const PassportView: React.FC<PassportViewProps> = ({
           <ChevronRight className="w-5 h-5" />
         </button>
       </div>
+      <p className="shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] -mt-1 text-center text-[11px] text-slate-600">
+        © 2026 Tomer Chermesh · Stadium info by Gemini
+      </p>
     </div>
   );
 };

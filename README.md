@@ -27,7 +27,7 @@
   </tr>
   <tr>
     <td><sub><b>Stadium details.</b> A photo, location, capacity and home teams, plus a short history and a "Did you know?" fact from Gemini.</sub></td>
-    <td><sub><b>Your passport.</b> Every stadium you've visited as a stamp, page by page per country, sorted by continent. Tap a stamp to fly to it on the map.</sub></td>
+    <td><sub><b>Your passport.</b> The data page with visits per continent, your most visited stadiums, then a stamp for every stadium, page by page per country.</sub></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/screenshots/ai-scan.jpg" alt="Zoomed-in map of northern England with stadiums discovered by the AI scan"></td>
@@ -44,8 +44,9 @@
 - **💬 Search:** filters by stadium, city or home team. If a stadium isn't on the map yet, Gemini looks it up and adds it.
 - **📸 Stadium cards:** a photo from Wikipedia (with a satellite view as a fallback), location, capacity and home teams.
 - **✨ Gemini insights:** a short, atmospheric history of every stadium plus a "Did you know?" fact.
-- **📍 Tap, then dive in:** the first tap on a pin shows the stadium's name and city; a second tap (or **Dive in**) flies to it and opens the full card.
-- **🛂 Stadium passport:** every visited stadium is an ink stamp in a passport booklet, with a data page and one page per country. Jump between continents and countries from the bar above it, and tap a stamp to fly to that stadium.
+- **📍 Tap, then dive in:** the first tap on a pin shows the stadium's name and city; a second tap (or **Dive in**) flies to it and opens the full card. Prefer one tap? Switch to **Open right away** in Settings.
+- **🔢 Visit counts:** record how many times you've been to each stadium, older trips included, and add a visit whenever you go back. Counts can be turned off in Settings; they stay saved.
+- **🛂 Stadium passport:** every visited stadium is an ink stamp in a passport booklet, with a data page (stamps and visits per continent), a **Most visited** top five, and one page per country. Repeat visits get a pen-circled count beside the stamp. Every stamp is filed under a real country and continent, from the country name or, when that's missing, the stadium's coordinates. Jump between continents and countries from the bar above it, and tap a stamp to fly to that stadium.
 - **👤 Profiles and sync:** start without an account using local profiles saved in the browser. Sign in with Google to sync visits to the cloud. On first sign-in, your local visits are merged in.
 - **📱 Responsive:** a sidebar on desktop and a compact layout on mobile.
 

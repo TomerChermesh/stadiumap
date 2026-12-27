@@ -6,6 +6,8 @@ interface PassportStampProps {
   stadium: Stadium;
   /** Position on the page, used to stagger the "thunk" animation. */
   order: number;
+  /** Times visited; above 1 adds a pen-circled count beside the stamp. */
+  visits?: number;
   onClick: () => void;
 }
 
@@ -54,7 +56,7 @@ const Bowl = ({ cx, cy, w = 22 }: { cx: number; cy: number; w?: number }) => (
   </g>
 );
 
-export const PassportStamp: React.FC<PassportStampProps> = ({ stadium, order, onClick }) => {
+export const PassportStamp: React.FC<PassportStampProps> = ({ stadium, order, visits = 1, onClick }) => {
   const hash = hashOf(stadium.id);
   const shape: Shape = SHAPES[hash % SHAPES.length];
   const ink = INKS[(hash >>> 3) % INKS.length];
@@ -62,6 +64,10 @@ export const PassportStamp: React.FC<PassportStampProps> = ({ stadium, order, on
   const nudgeX = ((hash >>> 12) % 9) - 4;
   const nudgeY = ((hash >>> 16) % 9) - 4;
   const uid = `stamp-${stadium.id.replace(/[^a-zA-Z0-9_-]/g, '')}-${hash % 9973}`;
+
+  const repeat = visits > 1;
+  // Pen contrasts with the stamp's ink: blue pen on warm inks, dark red pen on blue ones
+  const pen = ['#1d4ed8', '#0e7490', '#1e293b'].includes(ink) ? '#9f1239' : '#1e3a8a';
 
   const label = stadium.commonName || stadium.name;
   const city = stadium.city && stadium.city !== 'Unknown' ? stadium.city : '';
@@ -110,7 +116,7 @@ export const PassportStamp: React.FC<PassportStampProps> = ({ stadium, order, on
         <line x1={22} y1={lines.length > 1 ? 74 : 63} x2={98} y2={lines.length > 1 ? 74 : 63} strokeWidth={1} />
         {text(
           { x: 60, y: lines.length > 1 ? 87 : 78, fontSize: 8, letterSpacing: 1 },
-          `${clip(city.toUpperCase(), 14)}${city ? ' · ' : ''}${code}`
+          `${clip(city.toUpperCase(), 14)}${city && code ? ' · ' : ''}${code}`
         )}
         {lines.length === 1 && stadium.capacity > 0 &&
           text({ x: 60, y: 90, fontSize: 7, letterSpacing: 1, opacity: 0.8 }, `CAP ${stadium.capacity.toLocaleString('en-US')}`)}
@@ -142,7 +148,7 @@ export const PassportStamp: React.FC<PassportStampProps> = ({ stadium, order, on
           <React.Fragment key={i}>{text({ x: 60, y: (lines.length > 1 ? 58 : 64) + i * 12, fontSize: 10, fontWeight: 800 }, line)}</React.Fragment>
         )}
         <line x1={30} y1={82} x2={90} y2={82} strokeWidth={1} />
-        {text({ x: 60, y: 95, fontSize: 8, letterSpacing: 1.2 }, `${clip(city.toUpperCase(), 12)}${city ? ' ' : ''}${code}`)}
+        {text({ x: 60, y: 95, fontSize: 8, letterSpacing: 1.2 }, `${clip(city.toUpperCase(), 12)}${city && code ? ' ' : ''}${code}`)}
       </>
     );
   }
@@ -151,13 +157,13 @@ export const PassportStamp: React.FC<PassportStampProps> = ({ stadium, order, on
     <button
       type="button"
       onClick={onClick}
-      title={`${stadium.name}${city ? `, ${city}` : ''}: show on map`}
-      aria-label={`${stadium.name}${city ? `, ${city}` : ''}. Show on map`}
+      title={`${stadium.name}${city ? `, ${city}` : ''}${repeat ? `, ${visits} visits` : ''}: show on map`}
+      aria-label={`${stadium.name}${city ? `, ${city}` : ''}${repeat ? `, ${visits} visits` : ''}. Show on map`}
       className="passport-stamp group relative w-full h-full flex items-center justify-center rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500/60"
       style={{ animationDelay: `${120 + order * 70}ms` }}
     >
       <span
-        className="flex items-center justify-center w-full h-full max-w-[9.5rem] max-h-[9.5rem]"
+        className="relative flex items-center justify-center w-full h-full max-w-[9.5rem] max-h-[9.5rem]"
         style={{ transform: `translate(${nudgeX}px, ${nudgeY}px) rotate(${rotation}deg)` }}
       >
         <svg
@@ -182,6 +188,16 @@ export const PassportStamp: React.FC<PassportStampProps> = ({ stadium, order, on
           </g>
         </svg>
       </span>
+      {repeat && (
+        // Visit count added by hand in pen, like an officer's tally next to the stamp
+        <span
+          className="absolute bottom-[8%] right-[6%] flex items-center justify-center min-w-[1.9rem] h-[1.9rem] px-1 rounded-full border-[1.5px] font-passport text-[13px] font-bold leading-none pointer-events-none"
+          style={{ color: pen, borderColor: pen, transform: 'rotate(-9deg)', mixBlendMode: 'multiply', opacity: 0.9 }}
+          aria-hidden
+        >
+          ×{visits}
+        </span>
+      )}
     </button>
   );
 };

@@ -113,10 +113,75 @@ const COUNTRY_FLAG_CODES: Record<string, string> = {
   "trinidad and tobago": "tt",
 };
 
+/** Other spellings Gemini or OpenStreetMap return. */
+const ALIASES: Record<string, string> = {
+  usa: "us",
+  "united states of america": "us",
+  america: "us",
+  "south korea": "kr",
+  "korea republic": "kr",
+  "republic of korea": "kr",
+  "korea, republic of": "kr",
+  "north korea": "kp",
+  "russian federation": "ru",
+  "dr congo": "cd",
+  "democratic republic of the congo": "cd",
+  "republic of the congo": "cg",
+  "ivory coast": "ci",
+  "côte d’ivoire": "ci",
+  "cape verde": "cv",
+  "bosnia": "ba",
+  "bosnia and herzegovina": "ba",
+  "north macedonia": "mk",
+  macedonia: "mk",
+  kosovo: "xk",
+  "the netherlands": "nl",
+  holland: "nl",
+  "uae": "ae",
+  "united arab emirates": "ae",
+  "saudi arabia": "sa",
+  iran: "ir",
+  syria: "sy",
+  palestine: "ps",
+  vietnam: "vn",
+  laos: "la",
+  burma: "mm",
+  eswatini: "sz",
+  swaziland: "sz",
+  "east timor": "tl",
+  taiwan: "tw",
+  "hong kong": "hk",
+  macau: "mo",
+  moldova: "md",
+  "vatican city": "va",
+};
+
+let namesFromIntl: Map<string, string> | null = null;
+
+/** English country names for every ISO region, built once from the browser's own data. */
+const intlNames = (): Map<string, string> => {
+  if (namesFromIntl) return namesFromIntl;
+  namesFromIntl = new Map();
+  try {
+    const display = new Intl.DisplayNames(["en"], { type: "region" });
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for (const a of letters) {
+      for (const b of letters) {
+        const code = a + b;
+        const name = display.of(code);
+        if (name && name !== code) namesFromIntl.set(name.toLowerCase(), code.toLowerCase());
+      }
+    }
+  } catch {
+    // Older browsers: the hand-written table still covers the common countries
+  }
+  return namesFromIntl;
+};
+
 export const countryFlagCode = (country: string): string | null => {
   const key = country.trim().toLowerCase();
   if (!key || key === "unknown") return null;
-  return COUNTRY_FLAG_CODES[key] ?? null;
+  return COUNTRY_FLAG_CODES[key] ?? ALIASES[key] ?? intlNames().get(key) ?? null;
 };
 
 /** Small PNG flag URL, or null when the country isn't mapped. */
