@@ -7,6 +7,7 @@ import { Stadium, AIInsight } from './types';
 import { MapController } from './components/MapController';
 import { fetchStadiumInsights, fetchStadiumsInArea, isAiUnavailable, searchSingleStadium } from './services/geminiService';
 import { AuthModal } from './components/AuthModal';
+import { WelcomeModal } from './components/WelcomeModal';
 import { StadiumapLogo } from './components/StadiumapLogo';
 import { ProfileAvatar } from './components/ProfileAvatar';
 import { PassportView } from './components/PassportView';
@@ -170,6 +171,15 @@ function App() {
   const [currentUser, setCurrentUser] = useState<string | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
+  /** True once we know whether a Google session exists, so the welcome never flashes for signed-in users. */
+  const [accountChecked, setAccountChecked] = useState(false);
+  const [welcomeDismissed, setWelcomeDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('stadiumap_welcomed') === '1';
+    } catch {
+      return true;
+    }
+  });
 
   // Refs for debouncing and deduplication
   const scannedAreas = useRef<Set<string>>(new Set());
@@ -232,7 +242,8 @@ function App() {
           adoptVisited(visited ?? [], loadKnownStadiums(), true);
         }
       })
-      .catch((e) => console.error("Failed to load account", e));
+      .catch((e) => console.error("Failed to load account", e))
+      .finally(() => setAccountChecked(true));
   }, []);
 
   // Load visited data whenever currentUser changes (a Google account keeps its visits on the server)
@@ -326,10 +337,23 @@ function App() {
       setCurrentUser(null);
       localStorage.removeItem('stadiumap_current_user');
       setIsAuthModalOpen(false);
+      dismissWelcome();
     } catch (e) {
       console.error("Google sign-in failed", e);
     }
   };
+
+  // First visit, nobody signed in and nothing marked yet: say what this is and offer sign-in
+  const dismissWelcome = () => {
+    setWelcomeDismissed(true);
+    try {
+      localStorage.setItem('stadiumap_welcomed', '1');
+    } catch {
+      // Private mode: the welcome may show again next visit
+    }
+  };
+  const showWelcome =
+    accountChecked && !welcomeDismissed && !account && !currentUser && visitedList.length === 0;
 
   // Handle Login
   const handleLogin = (username: string) => {
@@ -344,6 +368,7 @@ function App() {
 
     setCurrentUser(username);
     localStorage.setItem('stadiumap_current_user', username);
+    dismissWelcome();
   };
 
   // Handle Logout
@@ -643,6 +668,19 @@ function App() {
     // Fixed positioning ensures it takes full viewport regardless of parents
     <div className="fixed inset-0 bg-slate-950 font-sans overflow-hidden">
       
+      <WelcomeModal
+        isOpen={showWelcome && !isAuthModalOpen}
+        onContinueAsGuest={dismissWelcome}
+        googleClientId={googleClientId}
+        onGoogleCredential={(credential) => {
+          dismissWelcome();
+          handleGoogleCredential(credential);
+        }}
+        onChooseProfile={() => {
+          dismissWelcome();
+          setIsAuthModalOpen(true);
+        }}
+      />
       <AuthModal 
         isOpen={isAuthModalOpen} 
         onClose={() => setIsAuthModalOpen(false)} 

@@ -29,9 +29,11 @@ const loadGoogleScript = (): Promise<void> => {
 interface GoogleSignInButtonProps {
   clientId: string;
   onCredential: (credential: string) => void;
+  /** Button width in px; Google allows 200–400. */
+  width?: number;
 }
 
-export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ clientId, onCredential }) => {
+export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ clientId, onCredential, width = 360 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onCredential);
   callbackRef.current = onCredential;
@@ -50,7 +52,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ clientId
           size: 'large',
           shape: 'pill',
           text: 'signin_with',
-          width: 360,
+          width: Math.max(200, Math.min(400, Math.round(width))),
           locale: 'en',
         });
       })
