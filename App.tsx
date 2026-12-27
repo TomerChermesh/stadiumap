@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMapEvents, useMap } from 'react-leaflet';
 import { Icon, LatLngBoundsExpression } from 'leaflet';
-import { MapPin, Users, CheckCircle, X, Loader2, Search, LogIn, LogOut, Coffee, ZoomIn, Plus, Settings as SettingsIcon } from 'lucide-react';
+import { MapPin, Users, CheckCircle, X, Loader2, Search, LogIn, LogOut, Coffee, ZoomIn, Plus, Share2, Settings as SettingsIcon } from 'lucide-react';
 import { INITIAL_STADIUMS } from './constants';
 import { Stadium, AIInsight } from './types';
 import { MapController } from './components/MapController';
@@ -14,6 +14,8 @@ import { PassportIcon } from './components/PassportIcon';
 import { CountryFlag } from './components/CountryFlag';
 import { SettingsModal } from './components/SettingsModal';
 import { VisitStepper } from './components/VisitStepper';
+import { ShareSheet } from './components/ShareSheet';
+import { shareNatively, ShareStats } from './services/share';
 import { useSettings } from './services/settings';
 import {
   Account,
@@ -155,6 +157,7 @@ function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isPassportOpen, setIsPassportOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
   const [settings, updateSettings] = useSettings();
 
   useEffect(() => {
@@ -625,6 +628,17 @@ function App() {
     [90, 180]
   ];
 
+  const shareStats: ShareStats = {
+    stadiums: visitedCount,
+    countries: countryCount,
+    visits: showCounts ? totalVisits : null,
+  };
+
+  // The phone's share sheet when there is one (WhatsApp and friends); our own options otherwise
+  const handleShare = async () => {
+    if (!(await shareNatively(shareStats))) setIsShareOpen(true);
+  };
+
   return (
     // Fixed positioning ensures it takes full viewport regardless of parents
     <div className="fixed inset-0 bg-slate-950 font-sans overflow-hidden">
@@ -646,7 +660,9 @@ function App() {
         holderPicture={account?.picture}
         visitsById={visitsById}
         showVisitCounts={showCounts}
+        onShare={handleShare}
       />
+      <ShareSheet isOpen={isShareOpen} onClose={() => setIsShareOpen(false)} stats={shareStats} />
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
@@ -818,7 +834,7 @@ function App() {
             >
               <StadiumapLogo className="h-7 w-auto shrink-0" />
               <div className="min-w-0 flex-1">
-                <h1 className="text-sm font-bold text-white truncate leading-tight">
+                <h1 className="wordmark text-[13px] text-white truncate leading-tight">
                   Stadiumap
                 </h1>
                 <span className="text-xs text-slate-400 truncate block">
@@ -850,34 +866,32 @@ function App() {
                 <div className="flex items-center gap-2 md:gap-3 min-w-0">
                   <StadiumapLogo className="h-8 md:h-12 w-auto shrink-0" />
                   <div className="min-w-0">
-                    <h1 className="text-lg md:text-2xl font-bold text-white tracking-tight leading-tight">
+                    <h1 className="wordmark text-[17px] md:text-[20px] text-white leading-none md:mb-1.5">
                       Stadiumap
                     </h1>
-                    <p className="hidden md:block text-sm text-slate-400">
+                    <p className="hidden md:block text-[13px] text-slate-400 whitespace-nowrap">
                       Football grounds you've visited
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsSettingsOpen(true)}
-                  className="p-1.5 md:p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
-                  aria-label="Settings"
-                  title="Settings"
-                >
-                  <SettingsIcon className="w-4 h-4 md:w-5 md:h-5" />
-                </button>
+                <div className="flex items-center shrink-0">
                 {account || currentUser ? (
                   <button
                     onClick={handleLogout}
-                    className="flex flex-col items-end group shrink-0"
-                    title="Switch profile"
+                    className="group shrink-0"
+                    title={`${account?.name ?? currentUser}: switch profile`}
+                    aria-label={`Signed in as ${account?.name ?? currentUser}. Switch profile`}
                   >
-                    <div className="flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-1 md:py-1.5 bg-slate-800 rounded-full border border-slate-700 group-hover:border-red-500/50 transition-colors">
-                      <span className="text-xs md:text-sm font-semibold text-white max-w-[6rem] md:max-w-none truncate">
-                        {account?.name ?? currentUser}
+                    <div className="flex items-center gap-1.5 pl-1 pr-2 md:pr-2.5 py-1 bg-slate-800 rounded-full border border-slate-700 group-hover:border-red-500/50 transition-colors">
+                      <ProfileAvatar
+                        key={account?.picture ?? 'none'}
+                        picture={account?.picture}
+                        className="w-6 h-6"
+                        iconClassName="w-3 h-3"
+                      />
+                      <span className="text-xs md:text-sm font-semibold text-white max-w-[5.5rem] truncate">
+                        {(account?.name ?? currentUser ?? '').split(' ')[0]}
                       </span>
                       <LogOut className="w-3 h-3 text-slate-400 group-hover:text-red-400" />
                     </div>
@@ -895,12 +909,6 @@ function App() {
               </div>
 
               <div className="mb-2.5 md:mb-4 rounded-xl border border-slate-700/60 bg-gradient-to-b from-slate-800/70 to-slate-900/50 flex items-center gap-2 md:gap-3 px-3 py-2.5 md:p-4">
-                <ProfileAvatar
-                  key={account?.picture ?? 'none'}
-                  picture={account?.picture}
-                  className="w-8 h-8 md:w-10 md:h-10"
-                  iconClassName="w-4 h-4 md:w-5 md:h-5"
-                />
                 <div className="flex flex-col min-w-0 flex-1">
                   <span className="text-sm md:text-base text-white font-bold leading-tight truncate">
                     {visitedCount}{' '}
@@ -916,6 +924,15 @@ function App() {
                       : 'No visits yet'}
                   </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="shrink-0 p-2 rounded-lg border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 transition-colors"
+                  aria-label="Share your stadiums"
+                  title="Share your stadiums"
+                >
+                  <Share2 className="w-4 h-4" />
+                </button>
                 <button
                   type="button"
                   onClick={() => setIsPassportOpen(true)}
@@ -957,7 +974,7 @@ function App() {
                 </div>
               )}
 
-              <div className="mt-2 md:mt-3 pt-2 md:pt-2.5 border-t border-slate-800/80 flex justify-center">
+              <div className="mt-2 md:mt-3 pt-2 md:pt-2.5 border-t border-slate-800/80 flex items-center justify-between">
                 <a
                   href="https://buymeacoffee.com/tomerchermesh"
                   target="_blank"
@@ -968,6 +985,14 @@ function App() {
                   <Coffee className="w-3 h-3 md:w-3.5 md:h-3.5 shrink-0 text-emerald-500/70 group-hover:text-emerald-400 transition-colors" />
                   Buy me a coffee
                 </a>
+                <button
+                  type="button"
+                  onClick={() => setIsSettingsOpen(true)}
+                  className="inline-flex items-center gap-1.5 text-xs md:text-sm font-medium text-slate-400 hover:text-white transition-colors"
+                >
+                  <SettingsIcon className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  Settings
+                </button>
               </div>
             </>
           )}
