@@ -104,3 +104,36 @@ export const enrichVisitedCountries = async (
 
   return [...byId.values()];
 };
+
+/**
+ * Old saves can hold only an id: no country and no coordinates. Look those stadiums up by name
+ * (the same AI search the search box uses) so every stamp lands in a real country and continent.
+ */
+export const locateVisitedByName = async (
+  visited: VisitedStadium[],
+  search: (query: string) => Promise<Stadium | null>
+): Promise<VisitedStadium[]> => {
+  const missing = visited.filter(
+    (entry) => (!entry.country || entry.country === "Unknown") && !hasRealCoords(entry.coordinates)
+  );
+  if (missing.length === 0) return visited;
+
+  const byId = new Map(visited.map((entry) => [entry.id, entry]));
+  for (const entry of missing.slice(0, 8)) {
+    try {
+      const found = await search(entry.name);
+      if (!found || !hasRealCoords(found.coordinates)) continue;
+      byId.set(entry.id, {
+        ...entry,
+        city: entry.city && entry.city !== "Unknown" ? entry.city : found.city || entry.city,
+        country: found.country && found.country !== "Unknown" ? found.country : entry.country,
+        coordinates: found.coordinates,
+        capacity: entry.capacity || found.capacity || 0,
+      });
+    } catch {
+      // AI unavailable: try again on the next load
+      break;
+    }
+  }
+  return [...byId.values()];
+};
