@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://stadiumap.tomerchermesh.com"><img src="docs/banner.svg" alt="Stadiumap: your football stadiums passport" width="100%"></a>
+  <a href="https://stadiumap.tomerchermesh.com"><img src="docs/banner.jpg" alt="Stadiumap: your football stadiums passport" width="100%"></a>
 </p>
 
 <p align="center">
-  <a href="https://stadiumap.tomerchermesh.com"><img src="https://img.shields.io/badge/live-stadiumap.tomerchermesh.com-22d3ee?style=flat-square&labelColor=0f172a" alt="Live site"></a>
+  <a href="https://stadiumap.tomerchermesh.com"><img src="https://img.shields.io/badge/live-stadiumap.tomerchermesh.com-10b981?style=flat-square&labelColor=0f172a" alt="Live site"></a>
   <img src="https://img.shields.io/badge/React_18-TypeScript-34d399?style=flat-square&labelColor=0f172a" alt="React 18 and TypeScript">
   <img src="https://img.shields.io/badge/Gemini-AI_insights-a78bfa?style=flat-square&labelColor=0f172a" alt="Gemini">
   <img src="https://img.shields.io/badge/Cloudflare-Pages-3b82f6?style=flat-square&labelColor=0f172a" alt="Cloudflare Pages">
