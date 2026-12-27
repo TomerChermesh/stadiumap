@@ -16,24 +16,26 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/map-overview.jpg" alt="World map with featured stadiums. Visited ones are green, and a tapped pin shows the Maracanã with a Dive in button." width="100%">
+  <img src="docs/screenshots/map-overview.jpg" alt="World map with featured stadiums. Visited ones are green, and a tapped pin shows the Maracanã with its visit count, Add visit and Dive in." width="100%">
   <br><sub><b>The world map.</b> Visited stadiums turn green. Tap a pin to see which ground it is, then dive in for the full card.</sub>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/stadium-details.jpg" alt="Old Trafford details panel with photo, capacity, home team, a short history by Gemini and a fun fact"></td>
-    <td width="50%"><img src="docs/screenshots/visited-passport.jpg" alt="Passport spread: the data page on the left and an England page with three stadium stamps on the right"></td>
+    <td width="50%"><img src="docs/screenshots/stadium-details.jpg" alt="Old Trafford card: marked as visited with a visit counter set to 7, plus capacity, home team and a short history by Gemini"></td>
+    <td width="50%"><img src="docs/screenshots/visited-passport.jpg" alt="Passport data page with stamps and visits per continent, next to the Most visited top five"></td>
   </tr>
   <tr>
-    <td><sub><b>Stadium details.</b> A photo, location, capacity and home teams, plus a short history and a "Did you know?" fact from Gemini.</sub></td>
-    <td><sub><b>Your passport.</b> The data page with visits per continent, your most visited stadiums, then a stamp for every stadium, page by page per country.</sub></td>
+    <td><sub><b>Stadium details.</b> Mark a stadium as visited and set how many times you've been. Plus a photo, capacity, home teams and a short history from Gemini.</sub></td>
+    <td><sub><b>Your passport.</b> The data page counts stamps and visits per continent, next to your five most visited stadiums.</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/screenshots/ai-scan.jpg" alt="Zoomed-in map of northern England with stadiums discovered by the AI scan"></td>
+    <td><img src="docs/screenshots/passport-stamps.jpg" alt="Passport pages for England and Spain with ink stamps; repeat visits show a pen-circled count such as ×7"></td>
+    <td><img src="docs/screenshots/ai-scan.jpg" alt="Map of northern England with stadiums discovered by the AI scan"></td>
   </tr>
   <tr>
-    <td colspan="2"><sub><b>AI discovery.</b> Zoom into any region and Stadiumap scans it for stadiums, adding them to the map as it finds them.</sub></td>
+    <td><sub><b>Stamps.</b> One stamp per stadium, page by page per country. Repeat visits get a count in pen beside the stamp.</sub></td>
+    <td><sub><b>AI discovery.</b> Zoom into any region and Stadiumap scans it for stadiums, adding them to the map as it finds them.</sub></td>
   </tr>
 </table>
 
