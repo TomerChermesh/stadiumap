@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, User, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Share2, User, X } from 'lucide-react';
 import { Stadium } from '../types';
 import { CountryFlag } from './CountryFlag';
 import { PassportStamp } from './PassportStamp';
@@ -16,6 +16,7 @@ interface PassportViewProps {
   /** Visits per stadium id; stadiums not listed count once. */
   visitsById: Map<string, number>;
   showVisitCounts: boolean;
+  onShare: () => void;
 }
 
 const STAMPS_PER_PAGE = 6;
@@ -126,6 +127,7 @@ export const PassportView: React.FC<PassportViewProps> = ({
   holderPicture,
   visitsById,
   showVisitCounts,
+  onShare,
 }) => {
   const isWide = useIsWide();
   const perView = isWide ? 2 : 1;
@@ -532,13 +534,23 @@ export const PassportView: React.FC<PassportViewProps> = ({
               {countryCount === 1 ? 'country' : 'countries'}
             </span>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
-            aria-label="Close passport"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={onShare}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-sm font-semibold text-slate-200 hover:border-slate-500 hover:text-white transition-colors"
+            >
+              <Share2 className="w-4 h-4" />
+              Share
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+              aria-label="Close passport"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {continents.length > 0 && (

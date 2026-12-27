@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
     "@fontsource/barlow": "^6.0.0",
     "@fontsource/ibm-plex-mono": "^6.0.0",
     "@google/genai": "^1.30.0",

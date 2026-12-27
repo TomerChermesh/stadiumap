@@ -49,6 +49,7 @@
 - **📍 Tap, then dive in:** the first tap on a pin shows the stadium's name and city; a second tap (or **Dive in**) flies to it and opens the full card. Prefer one tap? Switch to **Open right away** in Settings.
 - **🔢 Visit counts:** record how many times you've been to each stadium, older trips included, and add a visit whenever you go back. Counts can be turned off in Settings; they stay saved.
 - **🛂 Stadium passport:** every visited stadium is an ink stamp in a passport booklet, with a data page (stamps and visits per continent), a **Most visited** top five, and one page per country. Repeat visits get a pen-circled count beside the stamp. Every stamp is filed under a real country and continent, from the country name or, when that's missing, the stadium's coordinates. Jump between continents and countries from the bar above it, and tap a stamp to fly to that stadium.
+- **📤 Share:** send your totals (stadiums, countries and visits) to a friend on WhatsApp, Telegram or anything your phone's share sheet offers, with a link that opens with a proper preview card.
 - **👤 Profiles and sync:** start without an account using local profiles saved in the browser. Sign in with Google to sync visits to the cloud. On first sign-in, your local visits are merged in.
 - **📱 Responsive:** a sidebar on desktop and a compact layout on mobile.
 
