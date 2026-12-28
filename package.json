@@ -16,7 +16,7 @@
     "@neondatabase/serverless": "^1.2.2",
     "jose": "^6.3.1",
     "leaflet": "^1.9.4",
-    "lucide-react": "^0.344.0",
+    "lucide-react": "^0.577.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-leaflet": "^5.0.0"
