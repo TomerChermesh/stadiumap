@@ -1,0 +1,25 @@
+---
+description: react-icons icon sets must be MIT or Apache-2.0 licensed. Check the set on every import from react-icons.
+alwaysApply: true
+---
+
+# react-icons: MIT / Apache-2.0 sets only
+
+Every react-icons set has its own license. Check the set on **every** `import … from 'react-icons/<set>'`.
+Don't trust react-icons' own manifest alone: it lists BoxIcons as MIT, but the icons are CC BY 4.0.
+
+| | Sets |
+|---|---|
+| Allowed | `ai` `bs` `cg` `di` `fc` `fi` `go` `gr` `hi` `hi2` `io` `io5` `lia` `md` `pi` `rx` `sl` `tb` |
+| Not allowed | `bi` CC BY 4.0 · `ci` MPL-2.0 · `fa` `fa6` CC BY 4.0 · `gi` CC BY 3.0 · `im` CC BY 4.0 · `lu` ISC · `ri` Remix Icon License · `si` CC0 (brand logos, trademark) · `ti` CC BY-SA 3.0 · `tfi` OFL · `vsc` CC BY 4.0 · `wi` OFL |
+
+- Set in neither list (new react-icons version): treat as not allowed until the upstream license is confirmed MIT/Apache-2.0.
+- Blocked set: use the closest icon from an allowed set. Tabler (`tb`) and Heroicons 2 (`hi2`) cover most needs.
+- `import type { IconType } from 'react-icons'` (the root package, MIT) is fine.
+
+```ts
+// ❌
+import { LuFlame } from 'react-icons/lu'
+// ✅
+import { TbFlame } from 'react-icons/tb'
+```
