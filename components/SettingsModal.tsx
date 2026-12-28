@@ -9,6 +9,10 @@ interface SettingsModalProps {
   onClose: () => void;
   settings: Settings;
   onChange: (patch: Partial<Settings>) => void;
+  /** Email of the signed-in Google account; the delete option shows only when signed in */
+  accountEmail?: string | null;
+  isSignedIn?: boolean;
+  onDeleteAccount?: () => Promise<void>;
 }
 
 const TAP_OPTIONS: { value: TapMode; title: string; body: string }[] = [
@@ -24,7 +28,33 @@ const TAP_OPTIONS: { value: TapMode; title: string; body: string }[] = [
   },
 ];
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, settings, onChange }) => {
+export const SettingsModal: React.FC<SettingsModalProps> = ({
+  isOpen,
+  onClose,
+  settings,
+  onChange,
+  accountEmail,
+  isSignedIn = false,
+  onDeleteAccount,
+}) => {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
+
+  const runDelete = async () => {
+    if (!onDeleteAccount) return;
+    setDeleting(true);
+    setDeleteError(false);
+    try {
+      await onDeleteAccount();
+      setConfirmDelete(false);
+      onClose();
+    } catch {
+      setDeleteError(true);
+    } finally {
+      setDeleting(false);
+    }
+  };
   const install = useInstall();
   const [iosSteps, setIosSteps] = useState(false);
   useEffect(() => {
@@ -138,7 +168,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, s
             </div>
           )}
 
-          <p className="text-xs text-slate-500">Settings are saved in this browser.</p>
+          {isSignedIn && onDeleteAccount && (
+            <div className="rounded-xl border border-red-500/25 bg-red-500/5 p-4">
+              <div className="text-sm font-semibold text-slate-200">Delete account</div>
+              <p className="text-sm text-slate-400 leading-snug mt-0.5">
+                Removes your account{accountEmail ? ` (${accountEmail})` : ''} and every stadium you marked from Stadiumap's server. This can't be undone.
+              </p>
+              {confirmDelete ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void runDelete()}
+                    disabled={deleting}
+                    className="px-3.5 py-2 rounded-lg bg-red-500 hover:bg-red-400 disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+                  >
+                    {deleting ? 'Deleting…' : 'Yes, delete everything'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    disabled={deleting}
+                    className="px-3.5 py-2 rounded-lg border border-slate-700 text-slate-300 hover:text-white text-sm font-semibold transition-colors"
+                  >
+                    Keep my account
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="mt-3 px-3.5 py-2 rounded-lg border border-red-500/40 text-red-300 hover:bg-red-500/10 text-sm font-semibold transition-colors"
+                >
+                  Delete account
+                </button>
+              )}
+              {deleteError && (
+                <p role="alert" className="mt-2 text-sm text-red-300">
+                  Couldn't delete the account. Check your connection and try again.
+                </p>
+              )}
+            </div>
+          )}
+
+          <p className="text-xs text-slate-500">
+            Settings are saved in this browser.{' '}
+            <a href="/privacy" className="underline underline-offset-4 hover:text-slate-300">
+              Privacy
+            </a>
+          </p>
         </div>
 
         <footer className="px-6 py-4 border-t border-slate-800 bg-slate-950/40 text-xs text-slate-500 space-y-1.5">

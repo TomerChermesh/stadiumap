@@ -45,3 +45,6 @@ export const signOutOfAccount = (): Promise<unknown> => request("POST", "/api/au
 
 export const saveAccountVisits = (visited: VisitedStadium[]): Promise<{ visited: VisitedStadium[] }> =>
   request("PUT", "/api/visits", { visited });
+
+/** Deletes the signed-in account and its stadiums from the server. */
+export const deleteAccount = (): Promise<unknown> => request("DELETE", "/api/account", {});

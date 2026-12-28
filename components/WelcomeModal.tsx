@@ -93,7 +93,10 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
               Continue as guest
             </button>
             <p className="mt-1.5 text-xs text-slate-500">
-              As a guest, your stadiums are saved in this browser only.
+              As a guest, your stadiums are saved in this browser only.{' '}
+              <a href="/privacy" className="underline underline-offset-4 hover:text-slate-300">
+                Privacy
+              </a>
             </p>
           </div>
         </div>

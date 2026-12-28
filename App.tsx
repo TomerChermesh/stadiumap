@@ -27,6 +27,7 @@ import {
   saveAccountVisits,
   signInWithGoogle,
   signOutOfAccount,
+  deleteAccount,
 } from './services/accountService';
 import { resolveStadiumImage } from './services/stadiumImageService';
 import { loadKnownStadiums, rememberStadiums } from './services/knownStadiums';
@@ -386,6 +387,17 @@ function App() {
     setSelectedStadium(null);
   };
 
+  // Delete the Google account on the server, then forget it in this browser too
+  const handleDeleteAccount = async () => {
+    await deleteAccount();
+    if (currentUser) localStorage.removeItem(`stadiumap_visited_${currentUser}`);
+    setAccount(null);
+    setCurrentUser(null);
+    setVisitedList([]);
+    localStorage.removeItem('stadiumap_current_user');
+    setSelectedStadium(null);
+  };
+
   // Save the new list; roll back the screen if the account save fails
   const commitVisited = (next: VisitedStadium[]) => {
     const previous = visitedList;
@@ -711,6 +723,9 @@ function App() {
         onClose={() => setIsSettingsOpen(false)}
         settings={settings}
         onChange={updateSettings}
+        isSignedIn={Boolean(account)}
+        accountEmail={account?.email}
+        onDeleteAccount={handleDeleteAccount}
       />
 
       {/* Map Container - ABSOLUTE POSITIONING TO FIX LAYOUT BUGS */}

@@ -126,6 +126,17 @@ export const signInWithGoogle = async (body: any, env: Env): Promise<Response> =
   );
 };
 
+/** Deletes the signed-in account and its stadiums, then signs out. */
+export const deleteAccount = async (request: Request, env: Env): Promise<Response> => {
+  if (!isConfigured(env)) return json({ error: "accounts_not_configured" }, 503);
+  const session = await readSession(request, env.SESSION_SECRET);
+  if (!session) return json({ error: "not_signed_in" }, 401);
+
+  const sql = neon(env.DATABASE_URL);
+  await sql`DELETE FROM users WHERE google_sub = ${session.sub}`;
+  return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
+};
+
 export const signOut = (): Response => json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
 
 export const saveVisits = async (request: Request, body: any, env: Env): Promise<Response> => {
