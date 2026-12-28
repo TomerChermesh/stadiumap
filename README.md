@@ -104,7 +104,7 @@ Only `API_KEY` is needed to explore the map. Without the other three, the app ru
 <details>
 <summary><b>Database table</b></summary>
 
-The API reads and writes a single `users` table:
+Accounts live in a `users` table:
 
 ```sql
 CREATE TABLE users (
@@ -117,6 +117,20 @@ CREATE TABLE users (
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
 ```
+
+Notes from the feedback form go to a `feedback` table, which the API creates on first use:
+
+```sql
+CREATE TABLE feedback (
+  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  message    text NOT NULL,
+  stadium    text,          -- the stadium open on the map, if any
+  sender     text NOT NULL  -- salted hash of IP + day, only for rate limiting
+);
+```
+
+Read them with `SELECT * FROM feedback ORDER BY created_at DESC` in the Neon console.
 
 </details>
 

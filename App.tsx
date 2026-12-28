@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMapEvents, useMap } from 'react-leaflet';
 import { Icon, LatLngBoundsExpression } from 'leaflet';
-import { MapPin, Users, CheckCircle, X, Loader2, Search, LogIn, LogOut, Coffee, ZoomIn, Plus, Share2, Smartphone, Settings as SettingsIcon } from 'lucide-react';
+import { MapPin, Users, CheckCircle, X, Loader2, Search, LogIn, LogOut, Coffee, ZoomIn, Plus, Share2, Smartphone, Settings as SettingsIcon, MessageSquare } from 'lucide-react';
 import { INITIAL_STADIUMS } from './constants';
 import { Stadium, AIInsight } from './types';
 import { MapController } from './components/MapController';
@@ -14,6 +14,7 @@ import { PassportView } from './components/PassportView';
 import { PassportIcon } from './components/PassportIcon';
 import { CountryFlag } from './components/CountryFlag';
 import { SettingsModal } from './components/SettingsModal';
+import { FeedbackModal } from './components/FeedbackModal';
 import { VisitStepper } from './components/VisitStepper';
 import { ShareSheet } from './components/ShareSheet';
 import { InstallSteps } from './components/InstallSteps';
@@ -161,6 +162,7 @@ function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isPassportOpen, setIsPassportOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isInstallOpen, setIsInstallOpen] = useState(false);
   const install = useInstall();
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -718,8 +720,17 @@ function App() {
       />
       <InstallSteps isOpen={isInstallOpen} onClose={() => setIsInstallOpen(false)} />
       <ShareSheet isOpen={isShareOpen} onClose={() => setIsShareOpen(false)} stats={shareStats} />
+      <FeedbackModal
+        isOpen={isFeedbackOpen}
+        onClose={() => setIsFeedbackOpen(false)}
+        stadiumName={selectedStadium?.name ?? null}
+      />
       <SettingsModal
         isOpen={isSettingsOpen}
+        onFeedback={() => {
+          setIsSettingsOpen(false);
+          setIsFeedbackOpen(true);
+        }}
         onClose={() => setIsSettingsOpen(false)}
         settings={settings}
         onChange={updateSettings}
@@ -1064,14 +1075,24 @@ function App() {
                   <Coffee className="w-3 h-3 md:w-3.5 md:h-3.5 shrink-0 text-emerald-500/70 group-hover:text-emerald-400 transition-colors" />
                   Buy me a coffee
                 </a>
-                <button
-                  type="button"
-                  onClick={() => setIsSettingsOpen(true)}
-                  className="inline-flex items-center gap-1.5 text-xs md:text-sm font-medium text-slate-400 hover:text-white transition-colors"
-                >
-                  <SettingsIcon className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  Settings
-                </button>
+                <div className="flex items-center gap-3 md:gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setIsFeedbackOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-xs md:text-sm font-medium text-slate-400 hover:text-white transition-colors"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                    Feedback
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsSettingsOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-xs md:text-sm font-medium text-slate-400 hover:text-white transition-colors"
+                  >
+                    <SettingsIcon className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                    Settings
+                  </button>
+                </div>
               </div>
             </>
           )}

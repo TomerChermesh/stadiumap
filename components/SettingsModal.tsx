@@ -13,6 +13,8 @@ interface SettingsModalProps {
   accountEmail?: string | null;
   isSignedIn?: boolean;
   onDeleteAccount?: () => Promise<void>;
+  /** Opens the feedback form */
+  onFeedback?: () => void;
 }
 
 const TAP_OPTIONS: { value: TapMode; title: string; body: string }[] = [
@@ -36,6 +38,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   accountEmail,
   isSignedIn = false,
   onDeleteAccount,
+  onFeedback,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -240,6 +243,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             >
               Buy me a coffee
             </a>
+            {onFeedback && (
+              <button
+                type="button"
+                onClick={onFeedback}
+                className="text-slate-400 hover:text-white underline-offset-2 hover:underline"
+              >
+                Send feedback
+              </button>
+            )}
           </div>
         </footer>
       </div>
