@@ -1,6 +1,6 @@
 import { Env } from "./env";
 import { handleGeminiRequest } from "./gemini";
-import { getConfig, getMe, saveVisits, signInWithGoogle, signOut } from "./account";
+import { deleteAccount, getConfig, getMe, saveVisits, signInWithGoogle, signOut } from "./account";
 import { handleReverseGeocode } from "./reverseGeocode";
 import { handleStadiumImageRequest } from "./stadiumImage";
 
@@ -36,6 +36,8 @@ export const handleApi = async (request: Request, env: Env): Promise<Response> =
         return await signInWithGoogle(await readJson(request), env);
       case "POST /api/auth/logout":
         return signOut();
+      case "DELETE /api/account":
+        return await deleteAccount(request, env);
       case "PUT /api/visits":
         return await saveVisits(request, await readJson(request), env);
       case "POST /api/stadium-image": {

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy · Stadiumap</title>
+    <meta name="description" content="What Stadiumap stores about you, who it is shared with, and how to delete it." />
+    <link rel="canonical" href="https://stadiumap.tomerchermesh.com/privacy" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="theme-color" content="#0f172a" />
+    <style>
+      :root { --bg: #0f172a; --card: #1e293b; --ink: #e2e8f0; --muted: #94a3b8; --line: #334155; --accent: #34d399; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 Barlow, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      main { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+      a { color: var(--accent); text-underline-offset: 4px; }
+      .home { display: inline-flex; align-items: center; gap: .6rem; color: var(--ink); font-weight: 700; font-size: 1.3rem; text-decoration: none; }
+      .home img { width: 34px; height: 34px; }
+      h1 { font-size: 2.3rem; line-height: 1.1; margin: 2rem 0 .3rem; }
+      h2 { font-size: 1.2rem; margin: 2.2rem 0 .4rem; color: #fff; }
+      .muted { color: var(--muted); }
+      ul { padding-inline-start: 1.25rem; }
+      li { margin: .35rem 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="home" href="/"><img src="/icon-192.png" alt="" />Stadiumap</a>
+      <h1>Privacy</h1>
+      <p class="muted">Updated 28 December 2026</p>
+      <p>Stadiumap is a map of football stadiums where you mark the ones you've been to. It has no ads and doesn't track you.</p>
+
+      <h2>As a guest</h2>
+      <p>Your stadiums, visit counts and settings are saved in this browser's local storage only. Nothing about you reaches Stadiumap's server.</p>
+
+      <h2>With a Google account</h2>
+      <p>Signing in with Google lets your stadiums follow you between devices. Stadiumap then stores, in its database:</p>
+      <ul>
+        <li>your Google account ID, name, email address and profile picture link, as Google provides them;</li>
+        <li>the stadiums you marked and how many times you have been to each.</li>
+      </ul>
+      <p>A cookie keeps you signed in for up to 30 days. It holds only a signed session, not your details. Stadiumap never sees your Google password.</p>
+
+      <h2>What is sent, and to whom</h2>
+      <ul>
+        <li><strong>Stadium details:</strong> when you open a stadium, its name and city go to Google's Gemini API to write a short description. Nothing about you is sent with them.</li>
+        <li><strong>Map and places:</strong> map tiles come from Esri (ArcGIS), stadium photos from Wikipedia, and stadium coordinates go to OpenStreetMap's Nominatim to find the country. These are the stadium's coordinates, not yours.</li>
+        <li><strong>Hosting:</strong> the site runs on Cloudflare, and accounts are kept in a Neon Postgres database.</li>
+      </ul>
+      <p>Your data is not sold, not shared for ads and not used to train AI models.</p>
+
+      <h2>Deleting your data</h2>
+      <p>Signed in: Settings &rarr; Delete account removes your account and your stadiums from the database straight away. As a guest: clear this site's data in your browser. You can also remove Stadiumap's access from your Google Account at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>.</p>
+
+      <h2>Contact</h2>
+      <p>Questions: open an issue on <a href="https://github.com/TomerChermesh/stadiumap/issues" target="_blank" rel="noopener noreferrer">GitHub</a>. Stadiumap is made by <a href="https://tomerchermesh.com" target="_blank" rel="noopener noreferrer">Tomer Chermesh</a>.</p>
+    </main>
+  </body>
+</html>
