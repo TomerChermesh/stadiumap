@@ -98,6 +98,7 @@ npm run dev
 | `GOOGLE_CLIENT_ID` | Google sign-in | An OAuth 2.0 web client ID |
 | `DATABASE_URL` | Cloud sync | A Neon Postgres connection string |
 | `SESSION_SECRET` | Cloud sync | A long random string used to sign session cookies |
+| `EMAIL_API_TOKEN`, `CF_ACCOUNT_ID`, `FEEDBACK_TO`, `FEEDBACK_FROM` | An email for each feedback note | Cloudflare Email Sending: a token that can send email, the account ID, the address to notify and a sender on a domain set up for sending. Notes are saved in Neon either way |
 
 Only `API_KEY` is needed to explore the map. Without the other three, the app runs with local profiles only and hides Google sign-in.
 

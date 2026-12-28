@@ -58,5 +58,25 @@ export const handleFeedback = async (request: Request, body: unknown, env: Env):
   if ((recent?.n ?? 0) >= PER_DAY) return json({ error: "too_many" }, 429);
 
   await sql`INSERT INTO feedback (message, stadium, sender) VALUES (${input.message}, ${input.stadium}, ${sender})`;
+  // The row in Neon is the record; the email is a heads-up, so a failed send doesn't fail the note
+  await notify(env, input).catch((error) => console.error("feedback email failed:", error));
   return json({ ok: true });
+};
+
+/** Emails the note through Cloudflare Email Sending, when it's set up */
+export const notify = async (env: Env, input: FeedbackInput, fetcher: typeof fetch = fetch): Promise<void> => {
+  if (!env.EMAIL_API_TOKEN || !env.CF_ACCOUNT_ID || !env.FEEDBACK_TO || !env.FEEDBACK_FROM) return;
+  const text = [`Stadium open: ${input.stadium ?? "none"}`, "", input.message].join("\n");
+  const r = await fetcher(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/email/sending/send`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.EMAIL_API_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: env.FEEDBACK_FROM,
+      to: env.FEEDBACK_TO,
+      subject: `Stadiumap feedback: ${input.message.slice(0, 60)}`,
+      text,
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`);
 };
