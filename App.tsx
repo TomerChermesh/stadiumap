@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMapEvents, useMap } from 'react-leaflet';
 import { Icon, LatLngBoundsExpression } from 'leaflet';
-import { MapPin, Users, CheckCircle, X, Loader2, Search, LogIn, LogOut, Coffee, ZoomIn, Plus, Share2, Settings as SettingsIcon } from 'lucide-react';
+import { MapPin, Users, CheckCircle, X, Loader2, Search, LogIn, LogOut, Coffee, ZoomIn, Plus, Share2, Smartphone, Settings as SettingsIcon } from 'lucide-react';
 import { INITIAL_STADIUMS } from './constants';
 import { Stadium, AIInsight } from './types';
 import { MapController } from './components/MapController';
@@ -16,6 +16,8 @@ import { CountryFlag } from './components/CountryFlag';
 import { SettingsModal } from './components/SettingsModal';
 import { VisitStepper } from './components/VisitStepper';
 import { ShareSheet } from './components/ShareSheet';
+import { InstallSteps } from './components/InstallSteps';
+import { useInstall } from './services/install';
 import { shareNatively, ShareStats } from './services/share';
 import { useSettings } from './services/settings';
 import {
@@ -158,6 +160,8 @@ function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isPassportOpen, setIsPassportOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isInstallOpen, setIsInstallOpen] = useState(false);
+  const install = useInstall();
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [settings, updateSettings] = useSettings();
 
@@ -700,6 +704,7 @@ function App() {
         showVisitCounts={showCounts}
         onShare={handleShare}
       />
+      <InstallSteps isOpen={isInstallOpen} onClose={() => setIsInstallOpen(false)} />
       <ShareSheet isOpen={isShareOpen} onClose={() => setIsShareOpen(false)} stats={shareStats} />
       <SettingsModal
         isOpen={isSettingsOpen}
@@ -1009,6 +1014,27 @@ function App() {
               {searchTerm && filteredStadiums.length === 0 && !isSearchingAI && !searchError && (
                 <div className="mt-1.5 md:mt-2 text-xs text-slate-500 text-center">
                   Not on the map yet. Press Enter to look it up.
+                </div>
+              )}
+
+              {install.canInstall && !install.dismissed && (
+                <div className="mt-2 md:mt-3 flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 pl-3 pr-1.5 py-1.5">
+                  <Smartphone className="w-4 h-4 shrink-0 text-emerald-400" aria-hidden />
+                  <button
+                    type="button"
+                    onClick={() => (install.mode === 'prompt' ? void install.promptInstall() : setIsInstallOpen(true))}
+                    className="flex-1 min-w-0 text-left text-xs md:text-sm font-semibold text-emerald-300 hover:text-emerald-200 transition-colors"
+                  >
+                    Add Stadiumap to your home screen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={install.dismiss}
+                    className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-white transition-colors"
+                    aria-label="Not now"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               )}
 

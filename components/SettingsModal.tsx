@@ -1,5 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { useInstall } from '../services/install';
+import { InstallSteps } from './InstallSteps';
 import { Settings, TapMode } from '../services/settings';
 
 interface SettingsModalProps {
@@ -23,6 +25,8 @@ const TAP_OPTIONS: { value: TapMode; title: string; body: string }[] = [
 ];
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, settings, onChange }) => {
+  const install = useInstall();
+  const [iosSteps, setIosSteps] = useState(false);
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -116,6 +120,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, s
             </button>
           </div>
 
+          {install.canInstall && (
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="text-sm font-semibold text-slate-200">Home screen</div>
+                <p className="text-sm text-slate-400 leading-snug mt-0.5">
+                  Open Stadiumap like an app, full screen, one tap away.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => (install.mode === 'prompt' ? void install.promptInstall() : setIosSteps(true))}
+                className="shrink-0 px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-semibold transition-colors"
+              >
+                Add
+              </button>
+            </div>
+          )}
+
           <p className="text-xs text-slate-500">Settings are saved in this browser.</p>
         </div>
 
@@ -144,6 +166,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, s
           </div>
         </footer>
       </div>
+      <InstallSteps isOpen={iosSteps} onClose={() => setIosSteps(false)} />
     </div>
   );
 };
