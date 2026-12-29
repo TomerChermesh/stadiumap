@@ -43,7 +43,7 @@ export const VisitStepper: React.FC<VisitStepperProps> = ({ visits, onChange, st
         onKeyDown={(e) => {
           if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
         }}
-        className="w-10 bg-transparent text-center text-base font-semibold text-white tabular-nums focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded"
+        className="w-10 bg-transparent text-center text-base font-semibold text-white tabular-nums focus:outline-hidden focus:ring-1 focus:ring-emerald-500 rounded-sm"
         aria-label={`Times you've visited ${stadiumName}`}
       />
       <button

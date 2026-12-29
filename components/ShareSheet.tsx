@@ -38,7 +38,7 @@ export const ShareSheet: React.FC<ShareSheetProps> = ({ isOpen, onClose, stats }
     'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-semibold transition-colors';
 
   return (
-    <div className="fixed inset-0 z-[2100] flex items-end sm:items-center justify-center bg-black/70 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-2100 flex items-end sm:items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -59,7 +59,7 @@ export const ShareSheet: React.FC<ShareSheetProps> = ({ isOpen, onClose, stats }
         <div className="p-6 space-y-4">
           <div>
             <div className="text-sm font-semibold text-slate-300 mb-1.5">Your friend gets</div>
-            <p className="rounded-xl bg-slate-950 border border-slate-800 px-4 py-3 text-[15px] text-slate-200 leading-relaxed break-words">
+            <p className="rounded-xl bg-slate-950 border border-slate-800 px-4 py-3 text-[15px] text-slate-200 leading-relaxed wrap-break-word">
               {text}
             </p>
           </div>

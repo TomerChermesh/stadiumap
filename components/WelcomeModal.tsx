@@ -36,7 +36,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[2100] flex items-end sm:items-center justify-center bg-black/70 p-3 sm:p-4">
+    <div className="fixed inset-0 z-2100 flex items-end sm:items-center justify-center bg-black/70 p-3 sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
@@ -58,7 +58,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             <span className="wordmark text-lg text-white leading-none">Stadiumap</span>
           </div>
 
-          <h2 id="welcome-title" className="mt-4 text-2xl font-bold text-white leading-tight [text-wrap:balance]">
+          <h2 id="welcome-title" className="mt-4 text-2xl font-bold text-white leading-tight text-balance">
             Every stadium you've been to, in one passport
           </h2>
           <p className="mt-2 text-[15px] text-slate-400 leading-relaxed">

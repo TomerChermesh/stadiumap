@@ -162,11 +162,11 @@ export const PassportStamp: React.FC<PassportStampProps> = ({ stadium, order, vi
   return (
     <Root
       {...rootProps}
-      className="passport-stamp group relative w-full h-full flex items-center justify-center rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500/60"
+      className="passport-stamp group relative w-full h-full flex items-center justify-center rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-slate-500/60"
       style={{ animationDelay: `${120 + order * 70}ms` }}
     >
       <span
-        className="relative flex items-center justify-center w-full h-full max-w-[9.5rem] max-h-[9.5rem]"
+        className="relative flex items-center justify-center w-full h-full max-w-38 max-h-38"
         style={{ transform: `translate(${nudgeX}px, ${nudgeY}px) rotate(${rotation}deg)` }}
       >
         <svg

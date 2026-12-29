@@ -24,7 +24,7 @@ export const CountryFlag: React.FC<CountryFlagProps> = ({ country, className = '
       src={src}
       alt=""
       loading="lazy"
-      className={`inline-block object-cover rounded-[2px] shadow-sm ${className}`}
+      className={`inline-block object-cover rounded-[2px] shadow-xs ${className}`}
     />
   );
 };
