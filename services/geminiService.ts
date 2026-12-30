@@ -79,3 +79,38 @@ export const searchSingleStadium = async (query: string): Promise<Stadium | null
     return null;
   }
 };
+
+export interface PhotoStadiumMatch {
+  stadium: Stadium;
+  confidence: "high" | "medium" | "low";
+}
+
+const looksLikeStadium = (s: Stadium | null | undefined): s is Stadium =>
+  Boolean(s?.name && s.coordinates && typeof s.coordinates.lat === "number" && typeof s.coordinates.lng === "number");
+
+/** A stadium close to where a photo was taken, when it isn't on our map yet. */
+export const findStadiumNear = async (lat: number, lng: number): Promise<Stadium | null> => {
+  try {
+    const stadium = await callGemini<Stadium | null>({ action: "nearby", lat, lng });
+    return looksLikeStadium(stadium) ? stadium : null;
+  } catch (error) {
+    if (isAiUnavailable(error)) throw error;
+    return null;
+  }
+};
+
+/** Asks the AI which stadium a photo shows. `image` is a base64 JPEG. */
+export const recognizeStadiumPhoto = async (image: string, date?: string): Promise<PhotoStadiumMatch | null> => {
+  try {
+    const result = await callGemini<{ found: boolean; confidence: PhotoStadiumMatch["confidence"]; stadium?: Stadium | null }>({
+      action: "photo",
+      image,
+      date,
+    });
+    if (!result?.found || !looksLikeStadium(result.stadium) || result.confidence === "low") return null;
+    return { stadium: result.stadium, confidence: result.confidence };
+  } catch (error) {
+    if (isAiUnavailable(error)) throw error;
+    return null;
+  }
+};

@@ -48,13 +48,27 @@ const insightSchema: Schema = {
   required: ["description", "funFact"]
 };
 
+const photoMatchSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    found: { type: Type.BOOLEAN, description: "True only if the photo was clearly taken at or inside a specific football stadium you can name." },
+    confidence: { type: Type.STRING, enum: ["high", "medium", "low"] },
+    stadium: { ...stadiumSchema, nullable: true },
+  },
+  required: ["found", "confidence"],
+};
+
+const MAX_IMAGE_BASE64 = 400_000;
+const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 const isText = (v: unknown): v is string =>
   typeof v === "string" && v.trim().length > 0 && v.length <= MAX_TEXT_LENGTH;
 
 const isLat = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 90;
 const isLng = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 180;
 
-const buildPrompt = (body: any): { prompt: string; schema: Schema } | null => {
+export const buildPrompt = (body: any): { prompt: string; schema: Schema; image?: string } | null => {
   switch (body?.action) {
     case "insights": {
       const { name, city } = body;
@@ -97,6 +111,35 @@ const buildPrompt = (body: any): { prompt: string; schema: Schema } | null => {
         schema: stadiumSchema
       };
     }
+    case "nearby": {
+      const { lat, lng } = body;
+      if (!isLat(lat) || !isLng(lng)) return null;
+      return {
+        prompt: `
+      A photo was taken at latitude ${lat}, longitude ${lng}.
+      Is there a professional or well-known football (soccer) stadium within about 700 metres of this point?
+      If yes, return that stadium with full details and precise coordinates. If not, or if you are unsure, return null.
+      Do NOT invent stadiums. The 'id' should be a kebab-case string of the stadium name (e.g., 'camp-nou').
+    `,
+        schema: { ...stadiumSchema, nullable: true }
+      };
+    }
+    case "photo": {
+      const { image, date } = body;
+      if (typeof image !== "string" || image.length > MAX_IMAGE_BASE64 || !BASE64_RE.test(image)) return null;
+      const when = typeof date === "string" && DATE_RE.test(date) ? ` It was taken on ${date}.` : "";
+      return {
+        prompt: `
+      Look at this photo.${when}
+      Was it taken at or inside a specific football (soccer) stadium? Use the stands, roof, pitch, signage, kits and skyline.
+      If you can name the stadium, set found to true and return it with full details and precise coordinates,
+      and say how confident you are. If it is not a football stadium, or you can't tell which one, set found to false.
+      Do NOT guess a stadium from a generic view. The 'id' should be a kebab-case string of the stadium name (e.g., 'camp-nou').
+    `,
+        schema: photoMatchSchema,
+        image
+      };
+    }
     default:
       return null;
   }
@@ -120,7 +163,9 @@ export const handleGeminiRequest = async (apiKey: string | undefined, body: unkn
     const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
       model: MODEL,
-      contents: request.prompt,
+      contents: request.image
+        ? [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: request.image } }, { text: request.prompt }] }]
+        : request.prompt,
       config: {
         responseMimeType: "application/json",
         responseSchema: request.schema

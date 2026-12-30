@@ -49,6 +49,9 @@
 - **📍 Tap, then dive in:** the first tap on a pin shows the stadium's name and city; a second tap (or **Dive in**) flies to it and opens the full card. Prefer one tap? Switch to **Open right away** in Settings.
 - **🔢 Visit counts:** record how many times you've been to each stadium, older trips included, and add a visit whenever you go back. Counts can be turned off in Settings; they stay saved.
 - **🛂 Stadium passport:** every visited stadium is an ink stamp in a passport booklet, with a data page (stamps and visits per continent), a **Most visited** top five, and one page per country. Repeat visits get a pen-circled count beside the stamp. Every stamp is filed under a real country and continent, from the country name or, when that's missing, the stadium's coordinates. Jump between continents and countries from the bar above it, and tap a stamp to fly to that stadium.
+- **🖼️ Visits from photos:** pick photos from match days and each one is dated and put at its stadium. The date and place come from the photo's metadata; when a phone has stripped the location (most do when a website opens a photo), Gemini looks at the picture itself. Photos from the same stadium on the same day become one visit, and visits you'd already counted get their dates filled in rather than counted twice. You check every visit before it's added.
+- **📅 Your visits:** each stadium card lists your dated visits, with the match and photos. Add a date by hand, edit the match, or add photos from that card.
+- **🗂️ Album:** every match-day photo, newest visit first, next to the passport. Photos are shrunk in the browser and kept there (IndexedDB); for signed-in users they're also stored in the cloud, so they show on every device. Photo locations are never stored.
 - **📤 Share:** send your totals (stadiums, countries and visits) to a friend on WhatsApp, Telegram or anything your phone's share sheet offers, with a link that opens with a proper preview card.
 - **👤 Profiles and sync:** start without an account using local profiles saved in the browser. Sign in with Google to sync visits to the cloud. On first sign-in, your local visits are merged in.
 - **📱 Responsive:** a sidebar on desktop and a compact layout on mobile.
@@ -68,6 +71,7 @@ React app (Vite)                       /api/* (one router, two runtimes)
 
 - The **API lives in `server/`** and runs unchanged in two places: in **Cloudflare Pages Functions** in production (`functions/api/[[path]].ts`), and as **Vite middleware** during `npm run dev`. There's no separate backend to run locally.
 - **The Gemini key never reaches the browser.** All AI calls go through `/api/gemini`, which uses structured JSON schemas and caps the length of its input.
+- **Photos** are re-encoded as small JPEGs in the browser, which drops their metadata (location included) before anything is stored. Cloud copies are kept per user (`u/<google id>/…` in R2), served only to that user, and deleted with the account.
 - **Sessions** are HMAC-signed, `HttpOnly`, `Secure`, `SameSite=Lax` cookies. Every write requires a JSON body, which blocks cross-site form posts, and a strict Content-Security-Policy is set in `public/_headers`.
 
 ## Tech stack
@@ -143,6 +147,7 @@ Stadiumap is deployed on **Cloudflare Pages**:
 - **Output directory:** `dist`
 - **Functions:** picked up automatically from `functions/`
 - **Environment variables:** set the four variables above in the Pages project settings
+- **Photos in the cloud (optional):** create an R2 bucket and bind it to the Pages project as `PHOTOS`. Without it, photos stay in each browser.
 
 ## Project structure
 
