@@ -52,7 +52,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, s
   };
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/70 p-4" onClick={close}>
+    <div className="fixed inset-0 z-2000 flex items-center justify-center bg-black/70 p-4" onClick={close}>
       <div
         role="dialog"
         aria-modal="true"
@@ -92,7 +92,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, s
               rows={5}
               required
               placeholder="What should change?"
-              className="w-full resize-y rounded-xl border border-slate-700 bg-slate-950/60 px-3.5 py-3 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-emerald-500/70 focus:ring-2 focus:ring-emerald-500/20"
+              className="w-full resize-y rounded-xl border border-slate-700 bg-slate-950/60 px-3.5 py-3 text-sm text-slate-100 placeholder:text-slate-500 outline-hidden focus:border-emerald-500/70 focus:ring-2 focus:ring-emerald-500/20"
             />
             {/* Left empty by people; bots fill it in */}
             <input

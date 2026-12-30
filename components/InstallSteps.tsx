@@ -19,7 +19,7 @@ export const InstallSteps: React.FC<InstallStepsProps> = ({ isOpen, onClose }) =
 
   return (
     <div
-      className="fixed inset-0 z-[2100] flex items-end sm:items-center justify-center bg-black/70 p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      className="fixed inset-0 z-2100 flex items-end sm:items-center justify-center bg-black/70 p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       onClick={onClose}
     >
       <div

@@ -919,7 +919,7 @@ function App() {
                     className="w-6 h-6"
                     iconClassName="w-3 h-3"
                   />
-                  <span className="text-xs font-semibold text-white max-w-[5.5rem] truncate">
+                  <span className="text-xs font-semibold text-white max-w-22 truncate">
                     {account?.name ?? currentUser}
                   </span>
                 </span>
@@ -959,7 +959,7 @@ function App() {
                         className="w-6 h-6"
                         iconClassName="w-3 h-3"
                       />
-                      <span className="text-xs md:text-sm font-semibold text-white max-w-[5.5rem] truncate">
+                      <span className="text-xs md:text-sm font-semibold text-white max-w-22 truncate">
                         {(account?.name ?? currentUser ?? '').split(' ')[0]}
                       </span>
                       <LogOut className="w-3 h-3 text-slate-400 group-hover:text-red-400" />
@@ -977,9 +977,9 @@ function App() {
                 </div>
               </div>
 
-              <div className="mb-2.5 md:mb-4 rounded-xl border border-slate-700/60 bg-gradient-to-b from-slate-800/70 to-slate-900/50 flex items-center gap-2 md:gap-3 px-3 py-2.5 md:p-4">
+              <div className="mb-2.5 md:mb-4 rounded-xl border border-slate-700/60 bg-linear-to-b from-slate-800/70 to-slate-900/50 flex items-center gap-2 md:gap-3 px-3 py-2.5 md:p-4">
                 <div className="flex flex-col min-w-0 flex-1">
-                  <span className="text-sm md:text-base text-white font-bold leading-tight truncate">
+                  <span className="text-sm md:text-base text-white font-bold leading-tight md:leading-6 truncate">
                     {visitedCount}{' '}
                     <span className="text-slate-400 text-xs md:text-sm font-medium">
                       {visitedCount === 1 ? 'stadium' : 'stadiums'}
@@ -1023,7 +1023,7 @@ function App() {
                     setSearchTerm(e.target.value);
                     setSearchError(null);
                   }}
-                  className="w-full bg-slate-950/80 border border-slate-700/80 text-slate-200 text-sm rounded-xl pl-8 md:pl-10 pr-9 md:pr-10 py-2 md:py-2.5 focus:outline-none focus:border-emerald-400/70 focus:ring-1 focus:ring-emerald-400/30 transition-all placeholder:text-slate-600 hover:border-slate-600"
+                  className="w-full bg-slate-950/80 border border-slate-700/80 text-slate-200 text-sm rounded-xl pl-8 md:pl-10 pr-9 md:pr-10 py-2 md:py-2.5 focus:outline-hidden focus:border-emerald-400/70 focus:ring-1 focus:ring-emerald-400/30 transition-all placeholder:text-slate-600 hover:border-slate-600"
                 />
                 {isSearchingAI && (
                   <div className="absolute right-2.5 md:right-3 top-2 md:top-2.5">
@@ -1033,7 +1033,7 @@ function App() {
               </form>
 
               {searchError && (
-                <div className="mt-1.5 md:mt-2 text-xs text-red-400 bg-red-400/10 p-2 rounded border border-red-400/20 animate-in fade-in">
+                <div className="mt-1.5 md:mt-2 text-xs text-red-400 bg-red-400/10 p-2 rounded-sm border border-red-400/20 animate-in fade-in">
                   {searchError}
                 </div>
               )}
@@ -1145,7 +1145,7 @@ function App() {
                   <Loader2 className="w-6 h-6 animate-spin text-emerald-400" />
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent opacity-95" />
+              <div className="absolute inset-0 bg-linear-to-t from-slate-900 via-slate-900/40 to-transparent opacity-95" />
               <button
                 onClick={() => setSelectedStadium(null)}
                 className="absolute top-2.5 right-2.5 p-2 bg-slate-950/70 hover:bg-slate-950 text-white rounded-full transition-colors z-10"

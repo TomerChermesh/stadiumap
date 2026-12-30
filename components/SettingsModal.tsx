@@ -71,7 +71,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-2000 flex items-center justify-center bg-black/70 p-4"
       onClick={onClose}
     >
       <div

@@ -298,13 +298,13 @@ export const PassportView: React.FC<PassportViewProps> = ({
           </div>
 
           <div className="mt-4 flex gap-3">
-            <div className="w-[34%] aspect-[3/4] rounded-md bg-[#e5dcc6] border border-[#cfc3a5] flex items-center justify-center overflow-hidden shrink-0">
+            <div className="w-[34%] aspect-3/4 rounded-md bg-[#e5dcc6] border border-[#cfc3a5] flex items-center justify-center overflow-hidden shrink-0">
               {holderPicture && !photoFailed ? (
                 <img
                   src={holderPicture}
                   alt=""
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover grayscale-[35%] sepia-[25%]"
+                  className="w-full h-full object-cover grayscale-35 sepia-25"
                   onError={() => setPhotoFailed(true)}
                 />
               ) : (
@@ -360,7 +360,7 @@ export const PassportView: React.FC<PassportViewProps> = ({
                     className="w-full flex items-center gap-2 text-left group/row"
                     aria-label={`${c.continent}: ${c.total} stamps${showVisitCounts ? `, ${c.visits} visits` : ''}`}
                   >
-                    <span className="text-[#7a6f55] w-[6.5rem] shrink-0 truncate group-hover/row:text-[#2b2618]">
+                    <span className="text-[#7a6f55] w-26 shrink-0 truncate group-hover/row:text-[#2b2618]">
                       {c.continent}
                     </span>
                     <span className="flex-1 h-1.5 rounded-full bg-[#e5dcc6] overflow-hidden">
@@ -502,8 +502,8 @@ export const PassportView: React.FC<PassportViewProps> = ({
           <div
             className={`absolute inset-y-0 w-8 pointer-events-none z-10 ${
               side === 'left'
-                ? 'right-0 bg-gradient-to-l from-black/15 to-transparent'
-                : 'left-0 bg-gradient-to-r from-black/15 to-transparent'
+                ? 'right-0 bg-linear-to-l from-black/15 to-transparent'
+                : 'left-0 bg-linear-to-r from-black/15 to-transparent'
             }`}
           />
         )}
@@ -518,7 +518,7 @@ export const PassportView: React.FC<PassportViewProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[2000] flex flex-col bg-slate-950/90 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-2000 flex flex-col bg-slate-950/90 backdrop-blur-md animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-label="Stadium passport"
