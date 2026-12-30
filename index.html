@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Stadiumap: your football stadiums passport</title>
     <meta name="description" content="Find football stadiums on a world map, mark the ones you've been to and get a stamp for each in your own passport." />
     <link rel="canonical" href="https://stadiumap.tomerchermesh.com/" />
@@ -91,6 +91,13 @@
         animation: spin-slow 3s linear infinite;
       }
       /* Pins are keyboard-focusable; keep the ring for keyboard users only */
+      /* Keep map credits clear of the iPhone home indicator and notch */
+      .leaflet-bottom {
+        bottom: env(safe-area-inset-bottom);
+      }
+      .leaflet-right {
+        right: env(safe-area-inset-right);
+      }
       .leaflet-marker-icon:focus:not(:focus-visible) {
         outline: none;
       }

@@ -4,8 +4,9 @@ import { Stadium } from '../types';
 import { VisitedStadium, visitsOf } from '../shared/visitedStadiums';
 import { defaultAction, groupPhotos, ImportAction, ImportChoice, ImportGroup } from '../shared/photoMatch';
 import { discardPhotos, importPhotos, ImportProgress, ImportResult, MAX_PHOTOS_PER_IMPORT, PlacedPhoto, PlaceSource } from '../services/photoImport';
-import { formatVisitDate, todayIso } from '../services/dates';
+import { formatVisitDate } from '../services/dates';
 import { PhotoThumb } from './PhotoThumb';
+import { DateField } from './DateField';
 
 interface PhotoImportModalProps {
   isOpen: boolean;
@@ -18,6 +19,9 @@ interface PhotoImportModalProps {
 }
 
 type Step = 'pick' | 'working' | 'review';
+
+const isIos = () =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 const actionKey = (a: ImportAction) => (a.kind === 'attach' ? `attach:${a.entryId}` : a.kind);
 const actionFromKey = (key: string): ImportAction =>
@@ -160,7 +164,7 @@ export const PhotoImportModal: React.FC<PhotoImportModalProps> = ({ isOpen, onCl
         role="dialog"
         aria-modal="true"
         aria-labelledby="import-title"
-        className="bg-slate-900 border border-slate-700 w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[92dvh]"
+        className="bg-slate-900 border border-slate-700 w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[calc(100dvh-env(safe-area-inset-top)-1.5rem)] pb-[env(safe-area-inset-bottom)] sm:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="relative px-5 sm:px-6 py-4 border-b border-slate-800 shrink-0">
@@ -204,6 +208,12 @@ export const PhotoImportModal: React.FC<PhotoImportModalProps> = ({ isOpen, onCl
               <ImagePlus className="w-5 h-5" />
               Choose photos
             </button>
+            {isIos() && (
+              <p className="text-sm text-slate-400 leading-relaxed">
+                On iPhone, tap <span className="text-slate-200 font-semibold">Options</span> at the top of the photo picker and turn on{' '}
+                <span className="text-slate-200 font-semibold">Location</span>. Otherwise the place is removed before the site sees it.
+              </p>
+            )}
             <p className="text-xs text-slate-500 leading-relaxed">
               Up to {MAX_PHOTOS_PER_IMPORT} at a time. Photos kept in iCloud have to download first, so a big batch can take a minute. Photos are shrunk and kept in this browser
               {' '}(and in your account, when you're signed in). Their location data isn't stored.
@@ -232,8 +242,8 @@ export const PhotoImportModal: React.FC<PhotoImportModalProps> = ({ isOpen, onCl
             <div className="p-4 sm:p-5 space-y-3 overflow-y-auto overscroll-contain min-h-0">
               {result.photos.length > 0 && !forStadium && result.withLocation === 0 && (
                 <Note>
-                  None of these photos carried a location. Phones often remove it when a website opens them, so the AI
-                  looked at the pictures instead.
+                  None of these photos carried a location, so the AI looked at the pictures instead.
+                  {isIos() && ' Next time, tap Options at the top of the photo picker and turn on Location.'}
                 </Note>
               )}
               {result.unreadable > 0 && (
@@ -271,7 +281,7 @@ export const PhotoImportModal: React.FC<PhotoImportModalProps> = ({ isOpen, onCl
                       <div className="min-w-0 flex-1">
                         <div className="text-white font-semibold leading-tight truncate">{stadium?.name ?? g.stadiumId}</div>
                         <div className="text-sm text-slate-400 truncate">
-                          {[stadium?.city, g.date ? formatVisitDate(g.date) : null].filter(Boolean).join(' · ')}
+                          {[stadium?.city, g.date ? formatVisitDate(g.date) : 'No date in the photo'].filter(Boolean).join(' · ')}
                         </div>
                         {source && SOURCE_LABEL[source] && (
                           <div className={`mt-1 inline-flex items-center gap-1 text-xs ${source === 'ai' ? 'text-amber-300' : 'text-emerald-400'}`}>
@@ -310,13 +320,10 @@ export const PhotoImportModal: React.FC<PhotoImportModalProps> = ({ isOpen, onCl
                           <span className="text-sm text-slate-300 py-2">{opts[0].label}</span>
                         )}
                         {!g.date && (
-                          <input
-                            type="date"
-                            max={todayIso()}
+                          <DateField
                             value={dates[g.key] ?? ''}
-                            onChange={(e) => setDates((d) => ({ ...d, [g.key]: e.target.value }))}
-                            className="bg-slate-950 border border-slate-700 rounded-lg text-sm text-slate-200 px-2.5 py-2 scheme-dark"
-                            aria-label="Date of the visit"
+                            onChange={(value) => setDates((d) => ({ ...d, [g.key]: value }))}
+                            label="Date of the visit"
                           />
                         )}
                       </div>
@@ -354,7 +361,7 @@ export const PhotoImportModal: React.FC<PhotoImportModalProps> = ({ isOpen, onCl
                 </div>
               )}
             </div>
-            <div className="shrink-0 border-t border-slate-800 p-4 sm:p-5 flex items-center gap-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="shrink-0 border-t border-slate-800 p-4 sm:p-5 flex items-center gap-3">
               <div className="text-sm text-slate-400 flex-1 min-w-0">
                 {photoCount ? (
                   <>

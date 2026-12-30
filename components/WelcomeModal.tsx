@@ -36,7 +36,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-2100 flex items-end sm:items-center justify-center bg-black/70 p-3 sm:p-4">
+    <div className="fixed inset-0 z-2100 flex items-end sm:items-center justify-center bg-black/70 p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div
         role="dialog"
         aria-modal="true"

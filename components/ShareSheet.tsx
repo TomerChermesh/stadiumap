@@ -38,7 +38,7 @@ export const ShareSheet: React.FC<ShareSheetProps> = ({ isOpen, onClose, stats }
     'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-semibold transition-colors';
 
   return (
-    <div className="fixed inset-0 z-2100 flex items-end sm:items-center justify-center bg-black/70 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-2100 flex items-end sm:items-center justify-center bg-black/70 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
