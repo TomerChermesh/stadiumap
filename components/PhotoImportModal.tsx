@@ -177,7 +177,9 @@ export const PhotoImportModal: React.FC<PhotoImportModalProps> = ({ isOpen, onCl
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          // Listing HEIC lets iPhones hand over the original photos instead of converting each to JPEG first,
+          // which with dozens of photos left the picker's Add button looking stuck
+          accept="image/*,image/heic,image/heif,.heic,.heif"
           multiple
           className="sr-only"
           data-testid="photo-input"
@@ -203,7 +205,7 @@ export const PhotoImportModal: React.FC<PhotoImportModalProps> = ({ isOpen, onCl
               Choose photos
             </button>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Up to {MAX_PHOTOS_PER_IMPORT} at a time. Photos are shrunk and kept in this browser
+              Up to {MAX_PHOTOS_PER_IMPORT} at a time. Photos kept in iCloud have to download first, so a big batch can take a minute. Photos are shrunk and kept in this browser
               {' '}(and in your account, when you're signed in). Their location data isn't stored.
             </p>
             {error && <p className="text-sm text-red-400">{error}</p>}
