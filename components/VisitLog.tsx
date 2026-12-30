@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { CalendarPlus, ImagePlus, Pencil, Trash2 } from 'lucide-react';
 import { VisitedStadium, VisitEntry, visitsOf } from '../shared/visitedStadiums';
-import { formatVisitDate, todayIso } from '../services/dates';
+import { formatVisitDate } from '../services/dates';
 import { PhotoThumb } from './PhotoThumb';
+import { DateField } from './DateField';
 import { PhotoViewer, ViewerItem } from './PhotoViewer';
 
 interface VisitLogProps {
@@ -44,14 +45,7 @@ export const VisitLog: React.FC<VisitLogProps> = ({ entry, stadiumName, onAddPho
   const editor = (onSave: () => void, onCancel: () => void) => (
     <div className="mt-2 grid gap-2">
       <div className="grid grid-cols-[auto_1fr] gap-2">
-        <input
-          type="date"
-          max={todayIso()}
-          value={draftDate}
-          onChange={(e) => setDraftDate(e.target.value)}
-          className={`${fieldClass} scheme-dark`}
-          aria-label="Date of the visit"
-        />
+        <DateField value={draftDate} onChange={setDraftDate} label="Date of the visit" placeholder="Date" className="w-36" />
         <input
           type="text"
           value={draftMatch}

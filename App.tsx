@@ -1028,8 +1028,8 @@ function App() {
 
       {/* UI Overlay Layer — fixed column height when a stadium is open so the card scrolls inside the viewport */}
       <div
-        className={`absolute top-3 left-3 right-3 md:top-4 md:left-4 md:right-auto z-10 w-auto md:w-96 flex flex-col gap-2 md:gap-3 pointer-events-none ${
-          selectedStadium ? 'h-[calc(100dvh-1.5rem)] max-h-[calc(100dvh-1.5rem)] md:h-[calc(100dvh-2rem)] md:max-h-[calc(100dvh-2rem)]' : 'max-h-[calc(100dvh-1.5rem)] md:max-h-[calc(100dvh-2rem)]'
+        className={`absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 right-3 md:top-4 md:left-4 md:right-auto z-10 w-auto md:w-96 flex flex-col gap-2 md:gap-3 pointer-events-none ${
+          selectedStadium ? 'h-[calc(100dvh-1.5rem-env(safe-area-inset-top))] max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top))] md:h-[calc(100dvh-2rem)] md:max-h-[calc(100dvh-2rem)]' : 'max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top))] md:max-h-[calc(100dvh-2rem)]'
         }`}
       >
         
