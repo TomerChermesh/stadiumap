@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMapEvents, useMap } from 'react-leaflet';
 import { Icon, LatLngBoundsExpression } from 'leaflet';
-import { MapPin, Users, CheckCircle, X, Loader2, Search, LogIn, LogOut, Coffee, ZoomIn, Plus, Share2, Smartphone, Settings as SettingsIcon, MessageSquare } from 'lucide-react';
+import { MapPin, Users, CheckCircle, X, Loader2, Search, LogIn, LogOut, Coffee, ZoomIn, Plus, Share2, Smartphone, Settings as SettingsIcon, MessageSquare, Images } from 'lucide-react';
 import { INITIAL_STADIUMS } from './constants';
 import { Stadium, AIInsight } from './types';
 import { MapController } from './components/MapController';
@@ -18,13 +18,18 @@ import { FeedbackModal } from './components/FeedbackModal';
 import { VisitStepper } from './components/VisitStepper';
 import { ShareSheet } from './components/ShareSheet';
 import { InstallSteps } from './components/InstallSteps';
+import { AlbumView } from './components/AlbumView';
+import { PhotoImportModal } from './components/PhotoImportModal';
+import { VisitLog } from './components/VisitLog';
+import { applyImport, ImportChoice } from './shared/photoMatch';
+import { deletePhoto, uploadLocalPhoto } from './services/photoStore';
 import { useInstall } from './services/install';
 import { shareNatively, ShareStats } from './services/share';
 import { useSettings } from './services/settings';
 import {
   Account,
   fetchCurrentAccount,
-  fetchGoogleClientId,
+  fetchServerConfig,
   saveAccountVisits,
   signInWithGoogle,
   signOutOfAccount,
@@ -39,6 +44,13 @@ import {
   parseVisitedStadiums,
   MAX_VISITS,
   setVisits,
+  addLogEntry,
+  minVisitsOf,
+  newEntryId,
+  removeLogEntry,
+  updateLogEntry,
+  VisitEntry,
+  VisitPhoto,
   toVisitedStadium,
   visitedIdsOf,
   visitsOf,
@@ -166,6 +178,10 @@ function App() {
   const [isInstallOpen, setIsInstallOpen] = useState(false);
   const install = useInstall();
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isAlbumOpen, setIsAlbumOpen] = useState(false);
+  /** undefined: closed; null: from the album (place each photo); a stadium: from its card */
+  const [importFor, setImportFor] = useState<Stadium | null | undefined>(undefined);
+  const [cloudPhotos, setCloudPhotos] = useState(false);
   const [settings, updateSettings] = useSettings();
 
   useEffect(() => {
@@ -200,6 +216,7 @@ function App() {
 
   const visitedIds = useMemo(() => visitedIdsOf(visitedList), [visitedList]);
   const visitedIdSet = useMemo(() => new Set(visitedIds), [visitedIds]);
+  const visitedEntry = selectedStadium ? visitedList.find((v) => v.id === selectedStadium.id) : undefined;
   const visitsById = useMemo(
     () => new Map(visitedList.map((entry) => [entry.id, visitsOf(entry)])),
     [visitedList]
@@ -241,7 +258,10 @@ function App() {
       setCurrentUser(savedUser);
     }
 
-    fetchGoogleClientId().then(setGoogleClientId);
+    fetchServerConfig().then((config) => {
+      setGoogleClientId(config.googleClientId);
+      setCloudPhotos(config.cloudPhotos);
+    });
     fetchCurrentAccount()
       .then(({ user, visited }) => {
         if (user) {
@@ -425,11 +445,22 @@ function App() {
       if (
         showCounts &&
         visits > 1 &&
+        !(existing.log ?? []).some((e) => e.photos?.length) &&
         !window.confirm(`Remove ${stadium.commonName || stadium.name} from your passport? This also clears its ${visits} visits.`)
       ) {
         return;
       }
+      const photos = (existing.log ?? []).flatMap((e) => e.photos ?? []);
+      if (
+        photos.length &&
+        !window.confirm(
+          `Remove ${stadium.commonName || stadium.name} from your passport? Its ${photos.length} ${photos.length === 1 ? 'photo goes' : 'photos go'} too.`
+        )
+      ) {
+        return;
+      }
       commitVisited(visitedList.filter((entry) => entry.id !== stadium.id));
+      photos.forEach((p) => deletePhoto(p));
       return;
     }
     commitVisited(mergeVisitedStadiums(visitedList, [toVisitedStadium(stadium)]));
@@ -444,6 +475,102 @@ function App() {
     }
     if (visitsOf(existing) === Math.max(1, Math.min(MAX_VISITS, visits))) return;
     commitVisited(visitedList.map((entry) => (entry.id === stadium.id ? setVisits(entry, visits) : entry)));
+  };
+
+  // ---- visit details and photos ----
+
+  // Async work (uploads) needs the newest list and save function, not the ones from when it started
+  const visitedRef = useRef(visitedList);
+  visitedRef.current = visitedList;
+  const commitRef = useRef(commitVisited);
+  commitRef.current = commitVisited;
+  const uploadingRef = useRef(false);
+
+  /** Upload photos that only live in this browser, then mark them as in the cloud. */
+  const syncPhotosToCloud = async () => {
+    if (!account || !cloudPhotos || uploadingRef.current) return;
+    uploadingRef.current = true;
+    try {
+      const pending = visitedRef.current.flatMap((v) =>
+        (v.log ?? []).flatMap((e) => (e.photos ?? []).filter((p) => !p.cloud).map((p) => p.id))
+      );
+      const uploaded = new Set<string>();
+      for (const id of pending) {
+        try {
+          if (await uploadLocalPhoto(id)) uploaded.add(id);
+        } catch (e) {
+          console.error('Photo upload failed', e);
+          break;
+        }
+      }
+      if (!uploaded.size) return;
+      const mark = (p: VisitPhoto): VisitPhoto => (uploaded.has(p.id) ? { ...p, cloud: true } : p);
+      commitRef.current(
+        visitedRef.current.map((v) =>
+          v.log?.some((e) => e.photos?.some((p) => uploaded.has(p.id)))
+            ? { ...v, log: v.log.map((e) => (e.photos ? { ...e, photos: e.photos.map(mark) } : e)) }
+            : v
+        )
+      );
+    } finally {
+      uploadingRef.current = false;
+    }
+  };
+
+  useEffect(() => {
+    if (account && cloudPhotos) syncPhotosToCloud();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account, cloudPhotos]);
+
+  const handleImportApply = (choices: ImportChoice[], discovered: Stadium[]) => {
+    const known = [...allStadiums];
+    if (discovered.length) {
+      rememberStadiums(discovered);
+      const ids = new Set(known.map((s) => s.id));
+      const fresh = discovered.filter((s) => !ids.has(s.id));
+      known.push(...fresh);
+      setAllStadiums((prev) => [...prev, ...fresh.filter((s) => !prev.some((p) => p.id === s.id))]);
+    }
+    const next = applyImport(visitedList, choices, new Map(known.map((s) => [s.id, s])));
+    commitVisited(next);
+    visitedRef.current = next;
+    setTimeout(syncPhotosToCloud, 0);
+  };
+
+  const updateVisited = (stadiumId: string, change: (entry: VisitedStadium) => VisitedStadium) => {
+    commitVisited(visitedList.map((v) => (v.id === stadiumId ? change(v) : v)));
+  };
+
+  const photosOfEntry = (stadiumId: string, entryId: string) =>
+    visitedList.find((v) => v.id === stadiumId)?.log?.find((e) => e.id === entryId)?.photos ?? [];
+
+  const handleDeletePhoto = (stadiumId: string, entryId: string, photoId: string) => {
+    const photo = photosOfEntry(stadiumId, entryId).find((p) => p.id === photoId);
+    updateVisited(stadiumId, (v) => {
+      const target = v.log?.find((e) => e.id === entryId);
+      if (!target) return v;
+      const photos = (target.photos ?? []).filter((p) => p.id !== photoId);
+      const { photos: _old, ...rest } = target;
+      return updateLogEntry(v, photos.length ? { ...rest, photos } : rest);
+    });
+    if (photo) deletePhoto(photo);
+  };
+
+  const handleRemoveEntry = (stadiumId: string, entryId: string, uncount: boolean) => {
+    const photos = photosOfEntry(stadiumId, entryId);
+    updateVisited(stadiumId, (v) => removeLogEntry(v, entryId, uncount));
+    photos.forEach((p) => deletePhoto(p));
+  };
+
+  const handleAddDated = (stadium: Stadium, date: string, match: string) => {
+    const existing = visitedList.find((v) => v.id === stadium.id);
+    const added: VisitEntry = { id: newEntryId(), date, ...(match ? { match } : {}) };
+    if (!existing) {
+      commitVisited(mergeVisitedStadiums(visitedList, [addLogEntry(toVisitedStadium(stadium), added, false)]));
+      return;
+    }
+    const undated = visitsOf(existing) > (existing.log?.length ?? 0);
+    updateVisited(stadium.id, (v) => addLogEntry(v, added, !undated));
   };
 
   const applyStadiumImage = (stadiumId: string, imageUrl: string) => {
@@ -719,6 +846,25 @@ function App() {
         onShare={handleShare}
       />
       <InstallSteps isOpen={isInstallOpen} onClose={() => setIsInstallOpen(false)} />
+      <AlbumView
+        isOpen={isAlbumOpen}
+        onClose={() => setIsAlbumOpen(false)}
+        visited={visitedList}
+        onAddPhotos={() => setImportFor(null)}
+        onOpenStadium={(id) => {
+          const stadium = allStadiums.find((s) => s.id === id) ?? visitedStadiums.find((s) => s.id === id);
+          if (stadium) handleStadiumSelect(stadium);
+        }}
+        onDeletePhoto={handleDeletePhoto}
+      />
+      <PhotoImportModal
+        isOpen={importFor !== undefined}
+        onClose={() => setImportFor(undefined)}
+        known={allStadiums}
+        visited={visitedList}
+        forStadium={importFor}
+        onApply={handleImportApply}
+      />
       <ShareSheet isOpen={isShareOpen} onClose={() => setIsShareOpen(false)} stats={shareStats} />
       <FeedbackModal
         isOpen={isFeedbackOpen}
@@ -995,6 +1141,15 @@ function App() {
                 </div>
                 <button
                   type="button"
+                  onClick={() => setIsAlbumOpen(true)}
+                  className="shrink-0 p-2 rounded-lg border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 transition-colors"
+                  aria-label="Open your photo album"
+                  title="Your photo album"
+                >
+                  <Images className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
                   onClick={handleShare}
                   className="shrink-0 p-2 rounded-lg border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 transition-colors"
                   aria-label="Share your stadiums"
@@ -1201,6 +1356,7 @@ function App() {
                     <VisitStepper
                       visits={visitsById.get(selectedStadium.id) ?? 1}
                       onChange={(visits) => setVisitCount(selectedStadium, visits)}
+                      min={visitedEntry ? minVisitsOf(visitedEntry) : 1}
                       stadiumName={selectedStadium.commonName || selectedStadium.name}
                     />
                   </div>
@@ -1241,6 +1397,18 @@ function App() {
                   </button>{' '}
                   to save this permanently
                 </p>
+              )}
+
+              {visitedEntry && (
+                <VisitLog
+                  entry={visitedEntry}
+                  stadiumName={selectedStadium.commonName || selectedStadium.name}
+                  onAddPhotos={() => setImportFor(selectedStadium)}
+                  onAddDated={(date, match) => handleAddDated(selectedStadium, date, match)}
+                  onUpdate={(updated) => updateVisited(selectedStadium.id, (v) => updateLogEntry(v, updated))}
+                  onRemove={(entryId, uncount) => handleRemoveEntry(selectedStadium.id, entryId, uncount)}
+                  onDeletePhoto={(entryId, photoId) => handleDeletePhoto(selectedStadium.id, entryId, photoId)}
+                />
               )}
 
               <div className="grid grid-cols-2 gap-3 mb-6">

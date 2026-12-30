@@ -6,16 +6,18 @@ interface VisitStepperProps {
   visits: number;
   onChange: (visits: number) => void;
   stadiumName: string;
+  /** Visits with a date or photos can't be stepped away */
+  min?: number;
 }
 
 /** How many times you've been: tap +/− or type a number for past trips. */
-export const VisitStepper: React.FC<VisitStepperProps> = ({ visits, onChange, stadiumName }) => {
+export const VisitStepper: React.FC<VisitStepperProps> = ({ visits, onChange, stadiumName, min = 1 }) => {
   const [draft, setDraft] = useState(String(visits));
   useEffect(() => setDraft(String(visits)), [visits]);
 
   const commit = () => {
     const value = Number.parseInt(draft, 10);
-    if (Number.isFinite(value) && value >= 1) onChange(Math.min(MAX_VISITS, value));
+    if (Number.isFinite(value) && value >= 1) onChange(Math.min(MAX_VISITS, Math.max(min, value)));
     else setDraft(String(visits));
   };
 
@@ -27,7 +29,7 @@ export const VisitStepper: React.FC<VisitStepperProps> = ({ visits, onChange, st
       <button
         type="button"
         onClick={() => onChange(visits - 1)}
-        disabled={visits <= 1}
+        disabled={visits <= min}
         className={stepButton}
         aria-label={`One visit fewer to ${stadiumName}`}
       >

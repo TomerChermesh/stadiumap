@@ -24,13 +24,19 @@ const request = async <T>(method: string, path: string, body?: object): Promise<
   return data as T;
 };
 
-/** Google Client ID, or null when accounts aren't configured on the server. */
-export const fetchGoogleClientId = async (): Promise<string | null> => {
+export interface ServerConfig {
+  /** null when accounts aren't configured on the server */
+  googleClientId: string | null;
+  /** Signed-in users' photos are stored in the cloud too */
+  cloudPhotos: boolean;
+}
+
+export const fetchServerConfig = async (): Promise<ServerConfig> => {
   try {
-    const { googleClientId } = await request<{ googleClientId: string | null }>("GET", "/api/config");
-    return googleClientId;
+    const data = await request<Partial<ServerConfig>>("GET", "/api/config");
+    return { googleClientId: data.googleClientId ?? null, cloudPhotos: data.cloudPhotos === true };
   } catch {
-    return null;
+    return { googleClientId: null, cloudPhotos: false };
   }
 };
 

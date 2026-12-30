@@ -8,6 +8,7 @@ import {
 } from "../shared/visitedStadiums";
 import { Env } from "./env";
 import { clearSessionCookie, createSessionCookie, readSession } from "./session";
+import { deleteAllPhotos, photosEnabled } from "./photos";
 
 const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 
@@ -63,7 +64,7 @@ const isConfigured = (env: Env): env is Required<Pick<Env, "DATABASE_URL" | "SES
   Boolean(env.DATABASE_URL && env.SESSION_SECRET && env.GOOGLE_CLIENT_ID);
 
 export const getConfig = (env: Env): Response =>
-  json({ googleClientId: isConfigured(env) ? env.GOOGLE_CLIENT_ID : null });
+  json({ googleClientId: isConfigured(env) ? env.GOOGLE_CLIENT_ID : null, cloudPhotos: photosEnabled(env) });
 
 export const getMe = async (request: Request, env: Env): Promise<Response> => {
   if (!isConfigured(env)) return json({ user: null });
@@ -134,6 +135,7 @@ export const deleteAccount = async (request: Request, env: Env): Promise<Respons
 
   const sql = neon(env.DATABASE_URL);
   await sql`DELETE FROM users WHERE google_sub = ${session.sub}`;
+  await deleteAllPhotos(env, session.sub);
   return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
 };
 
