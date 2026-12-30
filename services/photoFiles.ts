@@ -80,30 +80,51 @@ const draw = (source: CanvasImageSource, w: number, h: number, edge: number) => 
   return canvas;
 };
 
+/** Opens an image file. Some browsers (Safari with HEIC) only decode it through an <img>. */
+const decode = async (file: Blob): Promise<{ source: CanvasImageSource; width: number; height: number; done: () => void }> => {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    return { source: bitmap, width: bitmap.width, height: bitmap.height, done: () => bitmap.close() };
+  } catch {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = url;
+      await img.decode();
+      if (!img.naturalWidth) throw new Error("decode_failed");
+      return { source: img, width: img.naturalWidth, height: img.naturalHeight, done: () => URL.revokeObjectURL(url) };
+    } catch (error) {
+      URL.revokeObjectURL(url);
+      throw error;
+    }
+  }
+};
+
 /** Shrinks a photo for storage (and strips its metadata, location included). Throws if the browser can't open it. */
 export const resizePhoto = async (file: Blob): Promise<ResizedPhoto> => {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const image = await decode(file);
   try {
-    const fullCanvas = draw(bitmap, bitmap.width, bitmap.height, FULL_EDGE);
+    const fullCanvas = draw(image.source, image.width, image.height, FULL_EDGE);
     const thumbCanvas = draw(fullCanvas, fullCanvas.width, fullCanvas.height, THUMB_EDGE);
     const [full, thumb] = await Promise.all([toJpeg(fullCanvas, 0.84), toJpeg(thumbCanvas, 0.8)]);
     return { full, thumb, width: fullCanvas.width, height: fullCanvas.height };
   } finally {
-    bitmap.close();
+    image.done();
   }
 };
 
 /** A small JPEG as base64, for asking the AI where a photo was taken. */
 export const photoForAi = async (thumbSource: Blob): Promise<string> => {
-  const bitmap = await createImageBitmap(thumbSource);
+  const image = await decode(thumbSource);
   try {
-    const canvas = draw(bitmap, bitmap.width, bitmap.height, 640);
+    const canvas = draw(image.source, image.width, image.height, 640);
     const blob = await toJpeg(canvas, 0.75);
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let binary = "";
     for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return btoa(binary);
   } finally {
-    bitmap.close();
+    image.done();
   }
 };
