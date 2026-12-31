@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type, Schema } from "@google/genai";
+import type { TokenUsage } from "./aiUsage";
 
 const MODEL = "gemini-3.5-flash-lite";
 const MAX_TEXT_LENGTH = 100;
@@ -6,6 +7,9 @@ const MAX_TEXT_LENGTH = 100;
 export interface GeminiResult {
   status: number;
   body: unknown;
+  /** Tokens Gemini reports for the call, counted on the admin site */
+  usage?: TokenUsage;
+  model?: string;
 }
 
 const stadiumSchema: Schema = {
@@ -172,11 +176,15 @@ export const handleGeminiRequest = async (apiKey: string | undefined, body: unkn
       }
     });
 
+    const meta = response.usageMetadata;
+    const usage: TokenUsage | undefined = meta
+      ? { input: meta.promptTokenCount ?? 0, output: (meta.candidatesTokenCount ?? 0) + (meta.thoughtsTokenCount ?? 0) }
+      : undefined;
     const text = response.text;
     if (!text) {
-      return { status: 502, body: { error: "empty_response" } };
+      return { status: 502, body: { error: "empty_response" }, usage, model: MODEL };
     }
-    return { status: 200, body: JSON.parse(text) };
+    return { status: 200, body: JSON.parse(text), usage, model: MODEL };
   } catch (error) {
     console.error("Gemini request failed:", error);
     const status = (error as { status?: number })?.status;

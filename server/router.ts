@@ -1,5 +1,6 @@
 import { Env } from "./env";
 import { handleGeminiRequest } from "./gemini";
+import { recordAiUsage } from "./aiUsage";
 import { handleFeedback } from "./feedback";
 import { deleteAccount, getConfig, getMe, saveVisits, signInWithGoogle, signOut } from "./account";
 import { handleReverseGeocode } from "./reverseGeocode";
@@ -32,6 +33,7 @@ export const handleApi = async (request: Request, env: Env): Promise<Response> =
     switch (route) {
       case "POST /api/gemini": {
         const result = await handleGeminiRequest(env.API_KEY, await readJson(request));
+        await recordAiUsage(env.AI_USAGE, result.model ?? "gemini", result.usage);
         return Response.json(result.body, { status: result.status });
       }
       case "GET /api/config":
