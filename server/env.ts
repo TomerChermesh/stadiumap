@@ -6,10 +6,14 @@ export interface PhotoBucket {
   list(options: { prefix: string; cursor?: string }): Promise<{ objects: { key: string }[]; truncated: boolean; cursor?: string }>;
 }
 
+import type { UsageStore } from "./aiUsage";
+
 export interface Env {
   /** R2 bucket for signed-in users' visit photos; without it photos stay in the browser */
   PHOTOS?: PhotoBucket;
   API_KEY?: string;
+  /** KV shared with the admin site: AI calls and tokens per day */
+  AI_USAGE?: UsageStore;
   DATABASE_URL?: string;
   SESSION_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
